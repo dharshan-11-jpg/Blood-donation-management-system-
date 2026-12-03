@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Reports - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { font-family: "IBM Plex Sans", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(14,165,233,0.12), transparent 28%),
+        linear-gradient(135deg, #f8fafc, #e2e8f0 55%, #dbeafe);
+      color: #0f172a;
+    }
+    .page { padding: 30px 5% 50px; }
+    .hero, .stat-grid, .chart-grid, .report-grid {
+      display: grid;
+      gap: 18px;
+      margin-top: 22px;
+    }
+    .hero { grid-template-columns: 1.1fr 0.9fr; }
+    .stat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .chart-grid, .report-grid { grid-template-columns: 1fr 1fr; }
+    .panel {
+      background: rgba(255,255,255,0.78);
+      border: 1px solid rgba(15,23,42,0.08);
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(15,23,42,0.08);
+      backdrop-filter: blur(12px);
+    }
+    .eyebrow {
+      color: #64748b;
+      font-size: 0.74rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 4rem);
+      line-height: 0.93;
+      max-width: 11ch;
+    }
+    .lead, .muted {
+      color: #475569;
+      line-height: 1.75;
+      margin-top: 14px;
+    }
+    .muted { color: #64748b; }
+    .stat {
+      padding: 18px;
+      border-radius: 22px;
+      background: linear-gradient(135deg, rgba(239,68,68,0.08), rgba(14,165,233,0.08));
+      border: 1px solid rgba(15,23,42,0.08);
+    }
+    .stat strong {
+      display: block;
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+    .stat span { color: #64748b; font-size: 0.9rem; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .panel-head h2, .panel-head h3 {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+    .table {
+      width: 100%;
+      border-collapse: collapse;
+      border-radius: 18px;
+      overflow: hidden;
+      background: rgba(248,250,252,0.78);
+    }
+    .table th, .table td {
+      text-align: left;
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(15,23,42,0.08);
+      font-size: 0.95rem;
+    }
+    .table th {
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.74rem;
+    }
+    .badge {
+      display: inline-flex;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(15,23,42,0.06);
+      color: #0f172a;
+    }
+    .summary-list {
+      display: grid;
+      gap: 12px;
+    }
+    .summary-item {
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.74);
+      border: 1px solid rgba(15,23,42,0.08);
+    }
+    .summary-item strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .export {
+      border: none;
+      border-radius: 999px;
+      padding: 14px 18px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #dc2626, #0284c7);
+      color: white;
+      cursor: pointer;
+    }
+    canvas { width: 100% !important; height: 320px !important; }
+    @media print {
+      .topbar, .export { display: none !important; }
+      body { background: white !important; }
+      .panel { box-shadow: none !important; }
+    }
+    @media (max-width: 1180px) {
+      .page { padding: 18px; }
+      .hero, .stat-grid, .chart-grid, .report-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar" style="position:static; padding:0; background:none;">
+      <div class="logo" style="color:#0f172a;">BloodFlow Admin Reports</div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <button class="export" id="exportBtn" type="button">Print / Export PDF</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel">
+        <div class="eyebrow">Analytics center</div>
+        <h1>Real admin reporting for demand, supply, growth, and emergency load.</h1>
+        <p class="lead">
+          This report space is built for project submission and admin review. It now combines donor metrics,
+          inventory trends, request fulfillment, user growth, and emergency pressure into a more complete analytics story.
+        </p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Reporting checklist</h2>
+          <span class="muted">What to present</span>
+        </div>
+        <div class="summary-list">
+          <div class="summary-item">
+            <strong>Demand vs supply</strong>
+            <span class="muted">Explain how request status and inventory availability show pressure on the blood system.</span>
+          </div>
+          <div class="summary-item">
+            <strong>User growth</strong>
+            <span class="muted">Show that the platform is not only storing blood data but also tracking account adoption.</span>
+          </div>
+          <div class="summary-item">
+            <strong>Emergency oversight</strong>
+            <span class="muted">Use emergency counts and dispatch workflow to explain admin monitoring features.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stat-grid" id="statGrid"></section>
+
+    <section class="chart-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Donations trend</h3>
+          <span class="muted">Monthly collection activity</span>
+        </div>
+        <canvas id="donationChart"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>User growth</h3>
+          <span class="muted">Platform account growth</span>
+        </div>
+        <canvas id="growthChart"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Blood supply by type</h3>
+          <span class="muted">Current stock availability</span>
+        </div>
+        <canvas id="inventoryChart"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Request demand</h3>
+          <span class="muted">Status breakdown and fulfillment</span>
+        </div>
+        <canvas id="requestChart"></canvas>
+      </div>
+    </section>
+
+    <section class="report-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Doctor-linked donors</h3>
+          <span class="muted">Grouping and assignment stats</span>
+        </div>
+        <div id="donorTable"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Inventory detail</h3>
+          <span class="muted">Blood group summary</span>
+        </div>
+        <div id="inventoryTable"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Request status detail</h3>
+          <span class="muted">Operational status matrix</span>
+        </div>
+        <div id="requestTable"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Heatmap-style demand view</h3>
+          <span class="muted">Quick admin pressure summary</span>
+        </div>
+        <div class="summary-list" id="heatmapList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const statGrid = document.getElementById('statGrid');
+
+    function renderTable(headers, rows) {
+      if (!rows.length) return '<div class="muted">No report data available.</div>';
+      return `
+        <table class="table">
+          <thead><tr>${headers.map((header) => `<th>${header}</th>`).join('')}</tr></thead>
+          <tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>
+      `;
+    }
+
+    function makeChart(id, type, labels, data, color, label) {
+      const ctx = document.getElementById(id).getContext('2d');
+      return new Chart(ctx, {
+        type,
+        data: {
+          labels,
+          datasets: [{
+            label,
+            data,
+            backgroundColor: Array.isArray(color) ? color : color,
+            borderColor: Array.isArray(color) ? color : color,
+            borderWidth: 2,
+            fill: type === 'line',
+            tension: 0.35
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: type !== 'bar' || id === 'requestChart' } }
+        }
+      });
+    }
+
+    async function init() {
+      const authResponse = await fetch('/auth/me');
+      const auth = await authResponse.json();
+      if (!auth.user) {
+        location.href = '/login.html';
+        return;
+      }
+
+      if (auth.user.role !== 'admin') {
+         // User-only view for reports page
+         document.querySelector('.logo').innerText = "My Donation Activity Report";
+         document.querySelector('h1').innerText = "Personal Donation & Health Activity Summary.";
+         document.querySelector('.lead').innerText = "Review your historical donation metrics, appointment statuses, and generated clinical records.";
+         
+         // Fetch user specific data
+         const [receipts] = await Promise.all([
+           fetch('/ext/receipts').then(res => res.json())
+         ]);
+
+         statGrid.innerHTML = [
+           `<div class="stat"><strong>${auth.donations.length}</strong><span>Donations</span></div>`,
+           `<div class="stat"><strong>${auth.appointments.length}</strong><span>Appointments</span></div>`,
+           `<div class="stat"><strong>${receipts.length}</strong><span>Receipts</span></div>`,
+           `<div class="stat"><strong>${auth.requests.length}</strong><span>Requests</span></div>`
+         ].join('');
+
+         document.getElementById('donorTable').parentElement.innerHTML = `
+            <div class="panel-head"><h3>Recent Appointments</h3></div>
+            ${renderTable(['Date', 'Status', 'Link'], auth.appointments.slice(0,10).map(a => [
+              new Date(a.appt_date_time).toLocaleDateString(),
+              `<span class="badge">${a.status}</span>`,
+              a.status === 'Approved' ? `<a href="/appointments/${a.appt_id}/health-report/html" target="_blank" style="color:#0284c7">Open Report</a>` : '—'
+            ]))}
+         `;
+
+         document.getElementById('inventoryTable').parentElement.innerHTML = `
+            <div class="panel-head"><h3>Generated Receipts</h3></div>
+            ${renderTable(['ID', 'Type', 'Amount', 'Link'], receipts.map(r => [
+              `#${r.receipt_id}`,
+              r.receipt_type,
+              `$${r.amount}`,
+              `<a href="/appointments/${r.appointment_id}/receipt/html" target="_blank" style="color:#0284c7">Download</a>`
+            ]))}
+         `;
+
+         // Hide charts for user view to keep it clean
+         document.querySelector('.chart-grid').style.display = 'none';
+         document.querySelector('.report-grid').style.gridTemplateColumns = '1fr';
+         document.getElementById('requestTable').parentElement.style.display = 'none';
+         document.getElementById('heatmapList').parentElement.style.display = 'none';
+         return;
+      }
+
+      const [donors, inventory, requests, adminOverview] = await Promise.all([
+        fetch('/reports/donors').then((res) => res.json()),
+        fetch('/reports/inventory').then((res) => res.json()),
+        fetch('/reports/requests').then((res) => res.json()),
+        fetch('/admin/overview').then((res) => res.json())
+      ]);
+
+      const totalInventory = inventory.stockByType.reduce((sum, item) => sum + Number(item.total || 0), 0);
+      statGrid.innerHTML = [
+        `<div class="stat"><strong>${adminOverview.stats.totalUsers || 0}</strong><span>Total users</span></div>`,
+        `<div class="stat"><strong>${donors.totalDonors || 0}</strong><span>Total donors</span></div>`,
+        `<div class="stat"><strong>${totalInventory}</strong><span>Total blood units</span></div>`,
+        `<div class="stat"><strong>${requests.fulfillmentRate || '0.00'}%</strong><span>Fulfillment rate</span></div>`,
+        `<div class="stat"><strong>${adminOverview.stats.emergencyCases || 0}</strong><span>Emergency cases</span></div>`
+      ].join('');
+
+      document.getElementById('donorTable').innerHTML = renderTable(
+        ['Doctor id', 'Donor count'],
+        donors.byDoctor.map((item) => [item.doctor_id || 'Unassigned', item.count])
+      );
+      document.getElementById('inventoryTable').innerHTML = renderTable(
+        ['Blood type', 'Units'],
+        inventory.stockByType.map((item) => [item.blood_type, `<span class="badge">${item.total}</span>`])
+      );
+      document.getElementById('requestTable').innerHTML = renderTable(
+        ['Status', 'Count'],
+        requests.statusStats.map((item) => [item.status || 'Unknown', item.count])
+      );
+
+      const pressureItems = [
+        { title: 'Emergency pressure', text: `${adminOverview.stats.emergencyCases || 0} active emergency case(s) currently need admin attention.` },
+        { title: 'Demand pressure', text: `${requests.statusStats.find((item) => item.status === 'Pending')?.count || 0} request(s) are still pending.` },
+        { title: 'User growth view', text: `${adminOverview.userGrowth.length} month bucket(s) available for growth trend reporting.` },
+        { title: 'Stock watch', text: `${inventory.stockByType.filter((item) => Number(item.total || 0) <= 2).length} blood type(s) are under low-stock threshold.` }
+      ];
+      document.getElementById('heatmapList').innerHTML = pressureItems.map((item) => `
+        <div class="summary-item">
+          <strong>${item.title}</strong>
+          <span class="muted">${item.text}</span>
+        </div>
+      `).join('');
+
+      makeChart(
+        'donationChart',
+        'line',
+        adminOverview.monthlyDonations.map((item) => item.month).reverse(),
+        adminOverview.monthlyDonations.map((item) => item.total).reverse(),
+        'rgba(239,68,68,0.8)',
+        'Donations'
+      );
+      makeChart(
+        'growthChart',
+        'line',
+        adminOverview.userGrowth.map((item) => item.month).reverse(),
+        adminOverview.userGrowth.map((item) => item.total).reverse(),
+        'rgba(14,165,233,0.85)',
+        'Users'
+      );
+      makeChart(
+        'inventoryChart',
+        'bar',
+        inventory.stockByType.map((item) => item.blood_type),
+        inventory.stockByType.map((item) => Number(item.total || 0)),
+        'rgba(59,130,246,0.72)',
+        'Units'
+      );
+      makeChart(
+        'requestChart',
+        'doughnut',
+        requests.statusStats.map((item) => item.status || 'Unknown'),
+        requests.statusStats.map((item) => Number(item.count || 0)),
+        ['#f59e0b', '#10b981', '#ef4444', '#38bdf8', '#8b5cf6'],
+        'Requests'
+      );
+    }
+
+    document.getElementById('exportBtn').addEventListener('click', () => window.print());
+    init().catch(() => {
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Manage Donors - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+    .table-container { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255,255,255,0.03); color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; padding: 15px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05); }
+    td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.02); color: #e2e8f0; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+    .search-bar { width: 100%; padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; margin-bottom: 20px; font-family: 'Outfit'; }
+    .search-bar:focus { outline: none; border-color: #ff6b6b; }
+    .form-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(10px); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding: 8px 20px;">Back to Dashboard</button></div>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div class="page-header">
+      <div>
+        <h1 style="font-size: 2rem;">Donors Database</h1>
+        <p style="color: #94a3b8;">Search, register, and match blood donors.</p>
+      </div>
+    </div>
+
+    <!-- ADD DONOR CRUD FORM -->
+    <div class="form-glass">
+      <h3 style="margin-bottom: 15px;">Register New Donor Profile</h3>
+      <form id="addDonorForm" style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input name="donor_name" placeholder="Full Name" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <input name="do_phno" placeholder="Phone Number" style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <select name="gender" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.8); color:white;">
+          <option value="" disabled selected>Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+        </select>
+        <select name="ic" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.8); color:white;">
+          <option value="" disabled selected>Blood Grp</option>
+          <option value="A+">A+</option><option value="A-">A-</option>
+          <option value="B+">B+</option><option value="B-">B-</option>
+          <option value="AB+">AB+</option><option value="AB-">AB-</option>
+          <option value="O+">O+</option><option value="O-">O-</option>
+        </select>
+        <input name="weight" type="number" placeholder="Weight (kg)" style="flex:0.5; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <button class="btn-primary" type="submit" style="padding:12px 25px; border-radius:10px;">➕ Register Profile</button>
+      </form>
+    </div>
+
+    <!-- SEARCH & TABLE -->
+    <div class="table-container">
+      <input type="text" id="searchInput" class="search-bar" placeholder="🔍 Search donors by name or blood group...">
+      <div id="donorList">Loading donors...</div>
+    </div>
+  </div>
+
+  <script>
+    let donorsData = [];
+    let isAdmin = false;
+
+    async function load() {
+      try {
+        const authRes = await fetch('/auth/me');
+        const authData = await authRes.json();
+        isAdmin = (authData.user && authData.user.role === 'admin');
+        if (isAdmin) {
+          const formPanel = document.querySelector('.glass-panel');
+          if (formPanel) formPanel.style.display = 'none';
+        }
+
+        const res = await fetch('/donors');
+        donorsData = await res.json();
+        renderTable(donorsData);
+      } catch (err) {
+        document.getElementById('donorList').innerHTML = 'Error loading records.';
+      }
+    }
+
+    function calculateEligibility(lastDate) {
+      if(!lastDate) return { eligible: true, date: 'Available Now', html: '<span style="color:#34d399">Ready</span>' };
+      const d = new Date(lastDate);
+      d.setDate(d.getDate() + 90); // 3 months wait list
+      const now = new Date();
+      if(now >= d) return { eligible: true, date: 'Available Now', html: '<span style="color:#34d399">Ready</span>' };
+      return { eligible: false, date: d.toLocaleDateString(), html: '<span style="color:#ef4444">' + d.toLocaleDateString() + '</span>' };
+    }
+
+    function renderTable(data) {
+      const el = document.getElementById('donorList');
+      if (!data.length) return el.innerHTML = '<div style="color:#94a3b8; text-align:center; padding: 20px;">No donors mapped yet.</div>';
+
+      let html = '<table><thead><tr><th>D-ID</th><th>Name</th><th>Blood Group</th><th>Eligibility</th><th>Smart Match Score</th><th>City/Distance</th><th>Age</th>' + (isAdmin ? '<th>Actions</th>' : '') + '</tr></thead><tbody>';
+      
+      data.forEach((d, idx) => {
+        const elig = calculateEligibility(d.last_donation_date);
+        
+        // Mock Smart Match Engine logic (Priority Score based on eligibility, rarity, random distance proxy)
+        let score = Math.floor(Math.random() * 40) + 60; // 60-99
+        if(elig.eligible) score += 15; else score -= 30;
+        if(d.blood_type === 'O-') score += 10;
+        score = Math.min(99, Math.max(10, score)); // clamp
+        
+        let scoreColor = score > 85 ? '#34d399' : (score > 60 ? '#facc15' : '#ef4444');
+        let mockDistance = (Math.random() * 25 + 0.5).toFixed(1) + ' km';
+
+        html += `<tr>
+          <td>#D-${d.donor_id}</td>
+          <td style="color:#8bd3ff;">${d.donor_name}</td>
+          <td style="color:#ff6b6b; font-weight:800; font-size:1.1rem;">${d.ic}</td>
+          <td>${elig.html}</td>
+          <td>
+             <div style="background:rgba(255,255,255,0.05); padding:5px 10px; border-radius:20px; display:inline-block; border:1px solid ${scoreColor}; color:${scoreColor}; font-weight:bold;">
+                 🧠 ${score}% Match
+             </div>
+          </td>
+          <td>${d.do_add || 'City Hub'} <span style="color:#94a3b8; font-size:0.8rem;">(${mockDistance})</span></td>
+          <td>${d.weight ? d.weight + ' kg' : 'N/A'}</td>
+          ${isAdmin ? `<td><button data-id="${d.donor_id}" class="del btn-secondary" style="padding:4px 8px; border-radius:5px; font-size:0.8rem; cursor:pointer; color:#ef4444; border-color: rgba(239,68,68,0.5);">Delete</button></td>` : ''}
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      document.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', async e => { 
+        const id=e.target.dataset.id; 
+        if(!confirm('Permanently delete donor #D-'+id+'?')) return; 
+        await fetch('/donors/'+id, {method:'DELETE'}); 
+        load(); 
+      }));
+    }
+
+    function filterData(query) {
+      const q = query.toLowerCase();
+      const filtered = donorsData.filter(d => 
+        (d.donor_name && d.donor_name.toLowerCase().includes(q)) || 
+        (d.ic && d.ic.toLowerCase().includes(q)) ||
+        (d.do_add && d.do_add.toLowerCase().includes(q))
+      );
+      renderTable(filtered);
+    }
+
+    // CREATE (C in CRUD)
+    document.getElementById('addDonorForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const f = e.target;
+      const body = {
+        donor_name: f.donor_name.value,
+        do_phno: f.do_phno.value,
+        gender: f.gender.value,
+        ic: f.ic.value,
+        weight: Number(f.weight.value) || null,
+        do_add: 'Registered via Dashboard'
+      };
+      
+      const res = await fetch('/donors/register', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(body)
+      });
+      
+      if(res.ok) {
+        f.reset();
+        await load();
+        alert('Donor successfully registered to Database!');
+      } else {
+        alert('Registration failed - make sure you are logged in as Admin or User.');
+      }
+    });
+
+    document.getElementById('searchInput').addEventListener('keyup', (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = donorsData.filter(d => 
+        (d.donor_name && d.donor_name.toLowerCase().includes(q)) || 
+        (d.ic && d.ic.toLowerCase().includes(q))
+      );
+      renderTable(filtered);
+    });
+
+    document.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+</html>

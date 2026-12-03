@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blood Requests - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: "Manrope", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(239,68,68,0.14), transparent 24%),
+        radial-gradient(circle at bottom left, rgba(56,189,248,0.14), transparent 26%),
+        linear-gradient(135deg, #07111c, #0f172a 50%, #111827);
+      color: #f8fafc;
+    }
+    .page { padding: 28px 5% 42px; }
+    .topbar { position: static; padding: 0; background: none; margin-bottom: 22px; }
+    .hero, .content-grid { display: grid; gap: 20px; }
+    .hero { grid-template-columns: 1.05fr 0.95fr; }
+    .content-grid { grid-template-columns: 1.1fr 0.9fr; margin-top: 22px; }
+    .panel {
+      background: rgba(15,23,42,0.78);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 28px;
+      padding: 26px;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.24);
+      backdrop-filter: blur(14px);
+    }
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: #94a3b8;
+      font-size: 0.74rem;
+      margin-bottom: 10px;
+    }
+    h1, h2, h3 { margin: 0; }
+    h1 { font-size: clamp(2rem, 4vw, 3.8rem); line-height: 0.95; max-width: 10ch; }
+    .lead, .muted {
+      color: #cbd5e1;
+      line-height: 1.7;
+    }
+    .muted { color: #94a3b8; }
+    .metric-grid, .list, .match-list { display: grid; gap: 14px; }
+    .metric-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 20px; }
+    .metric, .request-card, .match-card, .note-card {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .metric strong { display: block; font-size: 2rem; margin-bottom: 6px; }
+    .metric span { color: #94a3b8; font-size: 0.9rem; }
+    .request-form, .inline-form {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .row-two, .row-three {
+      display: grid;
+      gap: 12px;
+    }
+    .row-two { grid-template-columns: 1fr 1fr; }
+    .row-three { grid-template-columns: 1fr 1fr 1fr; }
+    input, textarea, select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(2,6,23,0.45);
+      color: #f8fafc;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    button.primary, button.secondary {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    button.primary { background: linear-gradient(135deg, #ef4444, #38bdf8); color: white; }
+    button.secondary { background: rgba(255,255,255,0.06); color: #f8fafc; border: 1px solid rgba(255,255,255,0.08); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      background: rgba(56,189,248,0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,0.22);
+    }
+    .pill.warn { background: rgba(245,158,11,0.12); color: #fbbf24; border-color: rgba(245,158,11,0.2); }
+    .pill.good { background: rgba(34,197,94,0.12); color: #4ade80; border-color: rgba(34,197,94,0.2); }
+    .pill.danger { background: rgba(239,68,68,0.12); color: #f87171; border-color: rgba(239,68,68,0.2); }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .toast { min-height: 22px; margin-top: 10px; color: #fca5a5; }
+    @media (max-width: 1080px) {
+      .page { padding: 18px; }
+      .hero, .content-grid, .metric-grid, .row-two, .row-three { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="logo">BloodFlow Requests</div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <span class="pill" id="roleBadge">Checking role</span>
+        <button class="secondary" type="button" onclick="history.back()">Back</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel">
+        <div class="eyebrow">Receiver and admin request center</div>
+        <h1>Track requests, emergency cases, and donor matching.</h1>
+        <p class="lead" id="heroLead">Loading your request workspace...</p>
+        <div class="metric-grid" id="metricGrid"></div>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">Create new request</div>
+        <form class="request-form" id="requestForm">
+          <div class="row-three">
+            <select name="blood_type" required>
+              <option value="">Blood group</option>
+              <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+              <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+            </select>
+            <input name="units_required" type="number" min="1" placeholder="Units needed" required />
+            <select name="urgency_level">
+              <option value="Normal">Normal</option>
+              <option value="Priority">Priority</option>
+              <option value="Critical">Critical</option>
+            </select>
+          </div>
+          <div class="row-two">
+            <input name="hospital_name" placeholder="Hospital name" />
+            <input name="contact_phone" placeholder="Emergency contact phone" />
+          </div>
+          <input name="hospital_address" placeholder="Hospital / receiver location" />
+          <textarea name="notes" placeholder="Clinical notes, urgency explanation, or special instructions"></textarea>
+          <label style="display:flex; gap:10px; align-items:center; color:#cbd5e1;">
+            <input name="emergency_flag" type="checkbox" style="width:auto; margin:0;" />
+            Enable emergency broadcast mode
+          </label>
+          <button class="primary" type="submit">Create blood request</button>
+          <div class="toast" id="requestToast"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="content-grid">
+      <div class="panel">
+        <div class="eyebrow">Request tracker</div>
+        <div class="list" id="requestList"></div>
+      </div>
+      <div class="panel">
+        <div class="eyebrow">Matching and donor inbox</div>
+        <div class="match-list" id="matchList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let requests = [];
+    const roleBadge = document.getElementById('roleBadge');
+    const heroLead = document.getElementById('heroLead');
+    const requestList = document.getElementById('requestList');
+    const matchList = document.getElementById('matchList');
+    const metricGrid = document.getElementById('metricGrid');
+    const requestToast = document.getElementById('requestToast');
+
+    function statusClass(status) {
+      const normalized = String(status || '').toLowerCase();
+      if (normalized.includes('approved') || normalized.includes('completed')) return 'good';
+      if (normalized.includes('reject') || normalized.includes('cancel')) return 'danger';
+      if (normalized.includes('pending')) return 'warn';
+      return '';
+    }
+
+    function renderMetrics() {
+      const total = requests.length;
+      const pending = requests.filter((item) => item.status === 'Pending').length;
+      const emergencies = requests.filter((item) => item.emergency_flag).length;
+      const approved = requests.filter((item) => String(item.status || '').includes('Approved')).length;
+      metricGrid.innerHTML = [
+        { label: 'Total requests', value: total },
+        { label: 'Pending', value: pending },
+        { label: 'Emergency', value: emergencies },
+        { label: 'Approved', value: approved }
+      ].map((item) => `
+        <div class="metric">
+          <strong>${item.value}</strong>
+          <span>${item.label}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadAuth() {
+      const response = await fetch('/auth/me');
+      const data = await response.json();
+      if (!data.user) {
+        location.href = '/login.html';
+        return;
+      }
+      currentUser = data.user;
+      roleBadge.textContent = currentUser.role === 'admin' ? 'Admin mode' : 'User mode';
+      roleBadge.className = `pill ${currentUser.role === 'admin' ? 'good' : ''}`;
+      heroLead.textContent = currentUser.role === 'admin'
+        ? 'Approve, reject, prioritize, and broadcast requests while monitoring all request traffic.'
+        : 'Create blood requests, track statuses, trigger emergency broadcast, and review donor matches.';
+    }
+
+    async function loadRequests() {
+      const response = await fetch('/requests');
+      let data = await response.json();
+      if (currentUser.role !== 'admin') {
+        data = data.filter((item) => item.patient_id === currentUser.user_id);
+      }
+      requests = data;
+      renderMetrics();
+      requestList.innerHTML = requests.length ? requests.map((item) => `
+        <div class="request-card">
+          <strong>${item.blood_type} request #${item.request_id}</strong>
+          <span>${item.units_required} unit(s) • ${item.urgency_level || 'Normal'} • ${item.hospital_name || 'Hospital pending'}<br>${item.hospital_address || 'Location pending'}<br>${item.notes || 'No extra notes'}</span>
+          <div style="margin-top:12px;"><span class="pill ${statusClass(item.status)}">${item.status}</span>${item.emergency_flag ? ' <span class="pill danger">Emergency</span>' : ''}</div>
+          <div class="actions">
+            <button class="secondary" type="button" onclick="viewMatches(${item.request_id})">View matches</button>
+            <button class="secondary" type="button" onclick="broadcastRequest(${item.request_id})">Broadcast</button>
+            ${currentUser.role === 'admin' && item.status === 'Pending' ? `<button class="primary" type="button" onclick="processRequest(${item.request_id}, 'approve')">Approve</button><button class="secondary" type="button" onclick="processRequest(${item.request_id}, 'reject')">Reject</button>` : ''}
+            ${currentUser.role !== 'admin' && item.status === 'Pending' ? `<button class="secondary" type="button" onclick="cancelRequest(${item.request_id})">Cancel</button>` : ''}
+          </div>
+        </div>
+      `).join('') : '<div class="note-card"><strong>No requests yet</strong><span>Create a request from the form to start the receiver flow.</span></div>';
+    }
+
+    async function loadDonorInbox() {
+      const response = await fetch('/donor/incoming-requests');
+      const rows = response.ok ? await response.json() : [];
+      if (!rows.length) {
+        matchList.innerHTML = '<div class="note-card"><strong>No donor matches yet</strong><span>Broadcast a request or log in with a donor-linked account to see suggested matches and responses.</span></div>';
+        return;
+      }
+      matchList.innerHTML = rows.map((row) => `
+        <div class="match-card">
+          <strong>Request #${row.request_id} • ${row.blood_type}</strong>
+          <span>${row.units_required} unit(s) • ${row.urgency_level || 'Normal'} • ${row.hospital_name || 'Hospital pending'}<br>${row.hospital_address || 'Location pending'}<br>Match score: ${row.compatibility_score || 0} • Distance: ${row.distance_km || 0} km</span>
+          <div class="actions">
+            <span class="pill ${statusClass(row.status)}">${row.status}</span>
+            ${currentUser.role !== 'admin' ? `<button class="primary" type="button" onclick="respondMatch(${row.match_id}, 'Accepted')">Accept</button><button class="secondary" type="button" onclick="respondMatch(${row.match_id}, 'Rejected')">Reject</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function viewMatches(requestId) {
+      const response = await fetch(`/requests/${requestId}/matches`);
+      const rows = response.ok ? await response.json() : [];
+      matchList.innerHTML = rows.length ? rows.map((row) => `
+        <div class="match-card">
+          <strong>${row.donor_name}</strong>
+          <span>${row.blood_group} • ${row.location_text || 'Location hidden'}<br>Availability: ${row.available_status || 'Unknown'}<br>Score: ${row.compatibility_score} • Distance: ${row.distance_km} km</span>
+          <div class="actions"><span class="pill ${statusClass(row.status)}">${row.status}</span></div>
+        </div>
+      `).join('') : '<div class="note-card"><strong>No matches found</strong><span>Use broadcast to generate donor suggestions.</span></div>';
+    }
+
+    async function broadcastRequest(requestId) {
+      const response = await fetch(`/requests/${requestId}/broadcast`, { method: 'POST' });
+      const result = await response.json();
+      requestToast.textContent = response.ok
+        ? `Broadcast sent. ${result.matches.length} donor matches generated.`
+        : (result.error || 'Broadcast failed');
+      if (response.ok) viewMatches(requestId);
+    }
+
+    async function processRequest(requestId, action) {
+      const response = await fetch(`/requests/${requestId}/${action}`, { method: 'POST' });
+      const result = await response.json();
+      requestToast.textContent = response.ok ? `Request ${action}d successfully.` : (result.error || 'Action failed');
+      if (response.ok) loadRequests();
+    }
+
+    async function cancelRequest(requestId) {
+      const response = await fetch(`/requests/${requestId}`, { method: 'DELETE' });
+      const result = await response.json();
+      requestToast.textContent = response.ok ? 'Request cancelled.' : (result.error || 'Could not cancel request');
+      if (response.ok) loadRequests();
+    }
+
+    async function respondMatch(matchId, status) {
+      const response = await fetch(`/matches/${matchId}/respond`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      const result = await response.json();
+      requestToast.textContent = response.ok ? `Match marked ${status}.` : (result.error || 'Could not update match');
+      if (response.ok) loadDonorInbox();
+    }
+
+    document.getElementById('requestForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const response = await fetch('/requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          blood_type: form.blood_type.value,
+          units_required: Number(form.units_required.value),
+          urgency_level: form.urgency_level.value,
+          hospital_name: form.hospital_name.value || null,
+          hospital_address: form.hospital_address.value || null,
+          contact_phone: form.contact_phone.value || null,
+          notes: form.notes.value || null,
+          emergency_flag: form.emergency_flag.checked
+        })
+      });
+      const result = await response.json();
+      requestToast.textContent = response.ok ? `Request #${result.request_id} created successfully.` : (result.error || 'Could not create request');
+      if (response.ok) {
+        form.reset();
+        loadRequests();
+      }
+    });
+
+    async function init() {
+      await loadAuth();
+      await loadRequests();
+      await loadDonorInbox();
+    }
+
+    init().catch(() => {
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

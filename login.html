@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Login Gateway - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main class="page">
+    <div class="topbar">
+      <div class="logo">BloodFlow Login Gateway</div>
+    </div>
+
+    <section class="layout">
+      <div class="panel showcase">
+        <div>
+          <div class="eyebrow">Role-based system</div>
+          <h1>Two clearly different entries for admin and user.</h1>
+          <p class="lead">
+            This login page now separates the hospital admin control side from the donor/receiver user side.
+            Admin login is for system management only. User login is for profile, donation, requests,
+            certificate, and health report features.
+          </p>
+          <div class="feature-grid">
+            <div class="feature-card">
+              <strong>Admin portal</strong>
+              <span>Emergency queue, approvals, inventory, reports, user control, hospitals, broadcasts.</span>
+            </div>
+            <div class="feature-card">
+              <strong>User portal</strong>
+              <span>Personal profile, donor certificate, health report, rewards, requests, appointments.</span>
+            </div>
+            <div class="feature-card">
+              <strong>Creative structure</strong>
+              <span>Ordered feature flow so evaluators can understand the system quickly from the start.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel auth">
+        <div class="tabs">
+          <button class="tab-btn active" id="adminTab" type="button">
+            <strong>Admin Login</strong>
+            <span>System control, analytics, emergency management</span>
+          </button>
+          <button class="tab-btn" id="userTab" type="button">
+            <strong>User Login</strong>
+            <span>Donation, receiver flow, profile, rewards, reports</span>
+          </button>
+        </div>
+
+        <div class="mode-card" id="modeCard">
+          <div class="mode-title">
+            <h2 id="modeTitle">Admin access</h2>
+            <span class="badge admin" id="modeBadge">Hospital control</span>
+          </div>
+          <div class="lead" style="font-size:0.97rem; margin-top:0;" id="modeLead">
+            Sign in with an admin account from the database to open the monitoring dashboard.
+          </div>
+
+          <form class="form" id="loginForm">
+            <input id="username" name="username" placeholder="Username" required />
+            <input id="password" name="password" type="password" placeholder="Password" required />
+            <button class="primary-btn" id="loginBtn" type="submit">Enter dashboard</button>
+            <div class="status" id="statusText"></div>
+          </form>
+        </div>
+
+        <div class="helpers">
+          <div class="helper">
+            Public registration creates standard users only. Admin accounts must be seeded or managed in the database.
+          </div>
+          <div class="helper">
+            <strong>User recovery</strong>
+            <form id="forgotForm" class="form" style="margin-top:10px;">
+              <input name="email" type="email" placeholder="Email for reset code" required>
+              <button class="secondary-btn" type="submit">Generate reset code</button>
+            </form>
+          </div>
+          <div class="helper" id="resetBox">
+            <strong>Password reset</strong>
+            <form id="resetForm" class="form" style="margin-top:10px;">
+              <div class="row-two">
+                <input name="email" type="email" placeholder="Email" required>
+                <input name="reset_code" placeholder="Reset code" required>
+              </div>
+              <input name="password" type="password" placeholder="New password" required>
+              <button class="secondary-btn" type="submit">Reset password</button>
+            </form>
+          </div>
+          <div class="helper">
+            <a href="/register.html" style="color:#7dd3fc; text-decoration:none; font-weight:700;">Create a new user account</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const adminTab = document.getElementById('adminTab');
+    const userTab = document.getElementById('userTab');
+    const modeTitle = document.getElementById('modeTitle');
+    const modeBadge = document.getElementById('modeBadge');
+    const modeLead = document.getElementById('modeLead');
+    const loginForm = document.getElementById('loginForm');
+    const loginBtn = document.getElementById('loginBtn');
+    const statusText = document.getElementById('statusText');
+    const forgotForm = document.getElementById('forgotForm');
+    const resetForm = document.getElementById('resetForm');
+
+    let currentMode = 'admin';
+
+    function setMode(mode) {
+      currentMode = mode;
+      const isAdmin = mode === 'admin';
+      adminTab.classList.toggle('active', isAdmin);
+      userTab.classList.toggle('active', !isAdmin);
+      modeTitle.textContent = isAdmin ? 'Admin access' : 'User access';
+      modeBadge.textContent = isAdmin ? 'Hospital control' : 'Donor / Receiver';
+      modeBadge.className = `badge ${isAdmin ? 'admin' : 'user'}`;
+      modeLead.textContent = isAdmin
+        ? 'Sign in with an admin account from the database to open the monitoring dashboard.'
+        : 'Sign in as a normal user to access certificate, health report, requests, appointments, and profile tools.';
+      loginBtn.textContent = isAdmin ? 'Enter admin dashboard' : 'Enter user dashboard';
+      statusText.textContent = '';
+    }
+
+    adminTab.addEventListener('click', () => setMode('admin'));
+    userTab.addEventListener('click', () => setMode('user'));
+
+    async function checkSession() {
+      const response = await fetch('/auth/session');
+      const session = await response.json();
+      if (session.authenticated && session.dashboard) {
+        location.href = session.dashboard;
+      }
+    }
+
+    loginForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      statusText.textContent = '';
+      loginBtn.disabled = true;
+      loginBtn.textContent = currentMode === 'admin' ? 'Checking admin access...' : 'Checking user access...';
+
+      try {
+        const response = await fetch('/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username: loginForm.username.value.trim(),
+            password: loginForm.password.value
+          })
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Login failed');
+
+        const dashboard = result.dashboard || '/dashboard.html';
+        if (currentMode === 'admin' && dashboard !== '/admin-dashboard.html') {
+          throw new Error('This account is not an admin account.');
+        }
+        if (currentMode === 'user' && dashboard !== '/user-dashboard.html') {
+          throw new Error('This account belongs to admin. Use the Admin Login tab.');
+        }
+        location.href = dashboard;
+      } catch (error) {
+        statusText.textContent = error.message;
+      } finally {
+        loginBtn.disabled = false;
+        loginBtn.textContent = currentMode === 'admin' ? 'Enter admin dashboard' : 'Enter user dashboard';
+      }
+    });
+
+    forgotForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const response = await fetch('/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: forgotForm.email.value.trim() })
+      });
+      const result = await response.json();
+      statusText.textContent = response.ok
+        ? `Reset code generated. Demo code: ${result.resetCode || 'Check backend'}.`
+        : (result.error || 'Could not generate reset code');
+    });
+
+    resetForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const response = await fetch('/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: resetForm.email.value.trim(),
+          reset_code: resetForm.reset_code.value.trim(),
+          password: resetForm.password.value
+        })
+      });
+      const result = await response.json();
+      statusText.textContent = response.ok ? 'Password reset completed. You can log in now.' : (result.error || 'Reset failed');
+      if (response.ok) resetForm.reset();
+    });
+
+    checkSession();
+  </script>
+</body>
+</html>

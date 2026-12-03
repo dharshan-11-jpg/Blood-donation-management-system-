@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Blood Inventory - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+    .table-container { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255,255,255,0.03); color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; padding: 15px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05); }
+    td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.02); color: #e2e8f0; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+    
+    .status-badge { padding: 6px 12px; border-radius: 30px; font-size: 0.8rem; font-weight: 600; }
+    .status-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+    .status-expired { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+    .status-soon { background: rgba(234, 179, 8, 0.2); color: #facc15; }
+    
+    .form-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(10px); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+    .search-bar { width: 100%; padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; margin-bottom: 20px; font-family: 'Outfit'; }
+    .search-bar:focus { outline: none; border-color: #ff6b6b; }
+    
+    .lowstock { background: linear-gradient(90deg, rgba(239, 68, 68, 0.3), transparent); color: white; padding: 15px; border-radius: 12px; border-left: 4px solid #ef4444; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding: 8px 20px;">Back to Dashboard</button></div>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div id="lowStockBanner"></div>
+
+    <div class="page-header">
+      <div>
+        <h1 style="font-size: 2rem;">Blood Inventory</h1>
+        <p style="color: #94a3b8;">Manage blood units, track expiry, and allocate internal stock.</p>
+      </div>
+    </div>
+
+    <!-- Inventory Form -->
+    <div id="addBloodContainer">
+      <div class="form-glass">
+        <h3 style="margin-bottom: 15px;">Register Blood Unit</h3>
+        <form id="bloodForm" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <input name="blood_id" placeholder="Bag Serial ID" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+          <select name="blood_type" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.8); color:white;">
+            <option value="" disabled selected>Blood Type</option>
+            <option value="A+">A+</option><option value="A-">A-</option>
+            <option value="B+">B+</option><option value="B-">B-</option>
+            <option value="O+">O+</option><option value="O-">O-</option>
+            <option value="AB+">AB+</option><option value="AB-">AB-</option>
+          </select>
+          <input name="donor_id" placeholder="Donor ID" style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+          <input type="date" name="expiry_date" placeholder="Expiry" style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white; color-scheme: dark;">
+          <input name="units_available" type="number" min="1" placeholder="Units Count" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+          <button class="btn-primary" type="submit" style="padding:12px 25px; border-radius:10px;">Store Unit</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <input type="text" id="search" class="search-bar" placeholder="🔍 Search inventory by serial ID, type, or donor...">
+      <div id="bloodList">Loading inventory...</div>
+    </div>
+  </div>
+
+  <script>
+    async function checkLowStock(){
+      try{
+        const res = await fetch('/alerts/low-stock?threshold=5');
+        const rows = await res.json();
+        const el = document.getElementById('lowStockBanner');
+        if(rows && rows.length){
+          el.innerHTML = `<div class="lowstock">🚨 <strong>System Alert:</strong> ${rows.length} blood reserves are critically low! Please prioritize donation drives.</div>`;
+        } else el.innerHTML = '';
+      } catch(e){}
+    }
+
+    function render(data){
+      const el = document.getElementById('bloodList');
+      if(!data.length) return el.innerHTML = '<div style="color:#94a3b8; text-align:center; padding: 20px;">Inventory is empty.</div>';
+      
+      let html = '<table><thead><tr><th>Serial ID</th><th>Blood Type</th><th>Donor ID</th><th>Units</th><th>Expiry Date</th><th>Health Status</th>' + (isAdmin ? '<th>Actions</th>' : '') + '</tr></thead><tbody>';
+      data.forEach(b => {
+        let sc = 'status-ok';
+        if(b.expiry_status === 'Expired') sc = 'status-expired';
+        if(b.expiry_status === 'Expiring Soon') sc = 'status-soon';
+
+        html += `<tr>
+          <td>${b.blood_id}</td>
+          <td style="color:#ff6b6b; font-weight:bold;">${b.blood_type}</td>
+          <td>${b.donor_id || '-'}</td>
+          <td>${b.units_available || 1}</td>
+          <td>${b.expiry_date ? new Date(b.expiry_date).toLocaleDateString() : 'No Limit'}</td>
+          <td><span class="status-badge ${sc}">${b.expiry_status || 'OK'}</span></td>
+          ${isAdmin ? `<td style="display:flex; gap:8px;">
+            <button data-id="${b.blood_id}" class="request btn-primary" style="padding:4px 8px; border-radius:5px; font-size:0.8rem; border:none; cursor:pointer;">Allocate</button>
+            <button data-id="${b.blood_id}" class="del btn-secondary" style="padding:4px 8px; border-radius:5px; font-size:0.8rem; cursor:pointer; color:#ef4444; border-color: rgba(239,68,68,0.5);">Dispose</button>
+          </td>` : ''}
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      document.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', async e => { 
+        const id=e.target.dataset.id; 
+        if(!confirm('Permanently delete/dispose unit '+id+'?')) return; 
+        await fetch('/blood/'+id, {method:'DELETE'}); 
+        load(); 
+      }));
+      
+      document.querySelectorAll('.request').forEach(btn => btn.addEventListener('click', async e => { 
+        const patient = prompt('Enter Recipient Patient ID'); 
+        if(!patient) return; 
+        await fetch('/requests', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ patient_id: Number(patient), blood_type: '', units_required: 1 }) }); 
+        alert('Internal Request Generated'); 
+      }));
+    }
+
+    let isAdmin = false;
+
+    async function load(){
+      try {
+        const authRes = await fetch('/auth/me');
+        const authData = await authRes.json();
+        isAdmin = (authData.user && authData.user.role === 'admin');
+        if (isAdmin) {
+          const formPanel = document.querySelector('.glass-panel');
+          if (formPanel) formPanel.style.display = 'none';
+        }
+
+        const res = await fetch('/blood/track');
+        const data = await res.json();
+        const q = document.getElementById('search').value.toLowerCase().trim();
+        const filtered = q ? data.filter(b=> String(b.blood_id).includes(q) || (b.blood_type||'').toLowerCase().includes(q) || String(b.donor_id||'').includes(q)) : data;
+        render(filtered);
+        checkLowStock();
+      } catch(e) {
+        document.getElementById('bloodList').innerHTML = 'Network Error.';
+      }
+    }
+
+    document.getElementById('search').addEventListener('input', load);
+    
+    document.getElementById('bloodForm').addEventListener('submit', async e => { 
+      e.preventDefault(); 
+      const f = e.target; 
+      const body = { 
+        blood_id: Number(f.blood_id.value), 
+        blood_type: f.blood_type.value, 
+        donor_id: f.donor_id.value ? Number(f.donor_id.value) : null, 
+        expiry_date: f.expiry_date.value || null, 
+        units_available: Number(f.units_available.value) 
+      }; 
+      const res = await fetch('/blood', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); 
+      if (res.ok) { f.reset(); load(); }
+      else alert('Failed to add blood unit');
+    });
+
+    document.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+</html>

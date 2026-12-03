@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Create Account - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --register-bg: #f4efe7;
+      --register-ink: #1f2937;
+      --register-muted: #6b7280;
+      --register-accent: #b91c1c;
+      --register-accent-soft: #fca5a5;
+      --register-panel: rgba(255,255,255,0.86);
+      --register-line: rgba(31,41,55,0.12);
+    }
+    * { font-family: "Space Grotesk", sans-serif; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background:
+        radial-gradient(circle at top left, rgba(185,28,28,0.14), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(17,24,39,0.16), transparent 30%),
+        linear-gradient(135deg, #f7f2ea, var(--register-bg));
+      color: var(--register-ink);
+    }
+    .register-shell {
+      min-height: 100vh;
+      padding: 32px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+    .hero-panel,
+    .form-panel {
+      border: 1px solid var(--register-line);
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.12);
+    }
+    .hero-panel {
+      background:
+        linear-gradient(145deg, rgba(127,29,29,0.92), rgba(31,41,55,0.94)),
+        #111827;
+      color: #fff7ed;
+      padding: 42px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .hero-panel::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -80px auto;
+      width: 240px;
+      height: 240px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(252,165,165,0.34), transparent 65%);
+    }
+    .eyebrow {
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-size: 0.78rem;
+      color: rgba(255,247,237,0.7);
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(2.3rem, 4vw, 4.6rem);
+      line-height: 0.95;
+      margin: 0 0 18px;
+      max-width: 9ch;
+    }
+    .hero-copy {
+      max-width: 44ch;
+      line-height: 1.7;
+      color: rgba(255,247,237,0.8);
+      font-size: 1rem;
+    }
+    .feature-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 38px;
+    }
+    .feature-card {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.08);
+      padding: 16px;
+      border-radius: 18px;
+      backdrop-filter: blur(10px);
+    }
+    .feature-card strong {
+      display: block;
+      font-size: 1.2rem;
+      margin-bottom: 8px;
+    }
+    .feature-card span {
+      color: rgba(255,247,237,0.72);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .form-panel {
+      background: var(--register-panel);
+      backdrop-filter: blur(12px);
+      padding: 36px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 28px;
+    }
+    .panel-top a {
+      color: var(--register-ink);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .lead {
+      color: var(--register-muted);
+      line-height: 1.6;
+      margin: 10px 0 0;
+      max-width: 46ch;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 26px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .field.full {
+      grid-column: 1 / -1;
+    }
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: #374151;
+    }
+    .field input,
+    .field select {
+      border: 1px solid rgba(31,41,55,0.14);
+      border-radius: 16px;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.8);
+      color: var(--register-ink);
+      font-size: 0.98rem;
+    }
+    .field input:focus,
+    .field select:focus {
+      outline: none;
+      border-color: rgba(185,28,28,0.45);
+      box-shadow: 0 0 0 4px rgba(185,28,28,0.12);
+    }
+    .intent-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .intent {
+      border: 1px solid rgba(31,41,55,0.12);
+      border-radius: 18px;
+      padding: 16px;
+      background: rgba(255,255,255,0.58);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+    }
+    .intent.active {
+      border-color: rgba(185,28,28,0.5);
+      background: rgba(254,226,226,0.9);
+      transform: translateY(-2px);
+    }
+    .intent strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .intent span {
+      color: var(--register-muted);
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .status {
+      min-height: 24px;
+      font-size: 0.95rem;
+      color: var(--register-accent);
+    }
+    .btn-submit {
+      border: none;
+      border-radius: 999px;
+      padding: 15px 24px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, #991b1b, #dc2626);
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(185,28,28,0.28);
+    }
+    .login-hint {
+      color: var(--register-muted);
+      margin-top: 22px;
+      font-size: 0.95rem;
+    }
+    @media (max-width: 980px) {
+      .register-shell { grid-template-columns: 1fr; padding: 18px; }
+      .feature-strip, .intent-grid, .grid { grid-template-columns: 1fr; }
+      .actions { flex-direction: column; align-items: stretch; }
+      .btn-submit { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <main class="register-shell">
+    <section class="hero-panel">
+      <div>
+        <div class="eyebrow">Blood donation platform</div>
+        <h1>Join the network that moves blood faster.</h1>
+        <p class="hero-copy">
+          Create your BloodFlow account to track donor status, request blood, review appointments,
+          and access your personal profile dashboard from one place.
+        </p>
+        <div class="feature-strip">
+          <div class="feature-card">
+            <strong>Smart profile</strong>
+            <span>Store donor, patient, and health details with a cleaner database-backed flow.</span>
+          </div>
+          <div class="feature-card">
+            <strong>Fast request path</strong>
+            <span>Submit blood needs and monitor approval status without leaving your account.</span>
+          </div>
+          <div class="feature-card">
+            <strong>Admin-ready</strong>
+            <span>Built to demonstrate analytics, appointments, and stock monitoring during review.</span>
+          </div>
+        </div>
+      </div>
+      <div class="hero-copy">
+        Existing user? Use the login page and continue to your dashboard.
+      </div>
+    </section>
+
+    <section class="form-panel">
+      <div class="panel-top">
+        <div>
+          <div class="eyebrow" style="color:#991b1b;">Create account</div>
+          <h2 style="margin:0; font-size:2rem;">Registration</h2>
+          <p class="lead">Fill in your account details. After signup, you will be taken to your profile page to complete donor or patient registration.</p>
+        </div>
+        <a href="/login.html">Sign in</a>
+      </div>
+
+      <form id="registerForm">
+        <div class="grid">
+          <div class="field">
+            <label for="name">Full name</label>
+            <input id="name" name="name" required />
+          </div>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" required />
+          </div>
+          <div class="field">
+            <label for="username">Username</label>
+            <input id="username" name="username" required />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" minlength="6" required />
+          </div>
+          <div class="field full">
+            <label for="account_type">Account type</label>
+            <select id="account_type" name="account_type">
+              <option value="both">Donor and Receiver</option>
+              <option value="donor">Donor Only</option>
+              <option value="receiver">Receiver Only</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label>Primary usage</label>
+            <div class="intent-grid" id="intentGrid">
+              <button class="intent active" type="button" data-intent="user">
+                <strong>General user</strong>
+                <span>Register first and decide donor or patient details later.</span>
+              </button>
+              <button class="intent" type="button" data-intent="donor">
+                <strong>Future donor</strong>
+                <span>Create the account now and finish donor registration in your profile.</span>
+              </button>
+              <button class="intent" type="button" data-intent="patient">
+                <strong>Patient requester</strong>
+                <span>Open the account first, then add patient information in the next step.</span>
+              </button>
+              <button class="intent" type="button" data-intent="admin">
+                <strong>Admin access</strong>
+                <span>Register as an administrator to manage donors, inventory, and reports.</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <div class="status" id="statusText"></div>
+          <button class="btn-submit" id="submitBtn" type="submit">Create BloodFlow account</button>
+        </div>
+      </form>
+
+      <p class="login-hint">Already have an account? <a href="/login.html" style="color:#b91c1c; font-weight:700; text-decoration:none;">Sign in here</a></p>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('registerForm');
+    const statusText = document.getElementById('statusText');
+    const submitBtn = document.getElementById('submitBtn');
+    let selectedIntent = 'user';
+
+    document.querySelectorAll('.intent').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.querySelectorAll('.intent').forEach((item) => item.classList.remove('active'));
+        button.classList.add('active');
+        selectedIntent = button.dataset.intent;
+      });
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      statusText.textContent = '';
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Creating account...';
+
+      const body = {
+        name: form.name.value.trim(),
+        email: form.email.value.trim(),
+        username: form.username.value.trim(),
+        password: form.password.value,
+        account_type: form.account_type.value,
+        role: selectedIntent === 'admin' ? 'admin' : 'user'
+      };
+
+      try {
+        const response = await fetch('/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || 'Registration failed');
+        }
+        sessionStorage.setItem('postRegisterIntent', selectedIntent);
+        sessionStorage.setItem('verificationCode', result.verificationCode || '');
+        location.href = '/profile.html';
+      } catch (error) {
+        statusText.textContent = error.message;
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Create BloodFlow account';
+      }
+    });
+  </script>
+</body>
+</html>

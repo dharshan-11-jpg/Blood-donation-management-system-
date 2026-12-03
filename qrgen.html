@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Donor QR Generator - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+    .form-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(10px); padding: 30px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+    select, input { width: 100%; padding: 14px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; font-family: 'Outfit'; margin-bottom: 15px; }
+    select:focus, input:focus { outline: none; border-color: #ff6b6b; }
+    option { background: #050a15; color: white; }
+    
+    .cert-card { background: white; color: #050a15; padding: 40px; border-radius: 24px; max-width: 500px; margin: 0 auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); position: relative; overflow: hidden; }
+    .cert-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 10px; background: linear-gradient(90deg, #ff6b6b, #ff3b3b); }
+    .cert-title { color: #ff3b3b; font-weight: 800; font-size: 1.5rem; margin-bottom: 25px; text-align: center; }
+    .cert-data { margin-bottom: 10px; font-size: 1.1rem; }
+    .cert-data strong { color: #1e293b; }
+    .cert-verified { background: rgba(16, 185, 129, 0.1); color: #059669; padding: 12px; border-radius: 8px; text-align: center; font-weight: bold; margin-top: 20px; }
+    
+    @media print {
+      body { background: white; }
+      .topbar, .form-glass, #printBtn, .page-header { display: none !important; }
+      .cert-card { box-shadow: none; border: 2px solid #e2e8f0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding: 8px 20px;">Back to Dashboard</button></div>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div class="page-header">
+      <div>
+        <h1 style="font-size: 2rem;">Digital Passport Generation</h1>
+        <p style="color: #94a3b8;">Select a donor from the database to generate their QR Certificate.</p>
+      </div>
+    </div>
+
+    <div class="form-glass" style="max-width: 600px; margin: 0 auto 40px;">
+      <h3 style="margin-bottom: 15px;">Lookup Donor</h3>
+      <form id="qrForm" style="display:flex; gap:10px;">
+        <select name="donor_id" id="donorSelect" required style="margin-bottom:0;">
+          <option value="" disabled selected>Loading database...</option>
+        </select>
+        <button class="btn-primary" type="submit" style="padding:0 25px; border-radius:12px;">Generate</button>
+      </form>
+    </div>
+
+    <div id="qrOutput"></div>
+  </div>
+
+  <script>
+    // Prefetch all donors so user doesn't have to guess IDs
+    async function initDonors() {
+      try {
+        const res = await fetch('/donors');
+        const data = await res.json();
+        const sel = document.getElementById('donorSelect');
+        if (!data || data.length === 0) {
+          sel.innerHTML = '<option value="" disabled selected>No Donors Found (Add a donor first!)</option>';
+        } else {
+          sel.innerHTML = '<option value="" disabled selected>-- Choose Donor Profile --</option>';
+          data.forEach(d => {
+            sel.innerHTML += `<option value="${d.donor_id}">ID #${d.donor_id} : ${d.donor_name} (${d.ic||'Unknown'})</option>`;
+          });
+        }
+      } catch(e) {}
+    }
+
+    document.getElementById('qrForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const donor_id = document.getElementById('donorSelect').value;
+      const el = document.getElementById('qrOutput');
+      if(!donor_id) return;
+      el.innerHTML = '<div style="text-align:center; color:#94a3b8;">Retrieving secure data...</div>';
+      
+      try {
+        const donorRes = await fetch(`/donors/${donor_id}`);
+        if (!donorRes.ok) throw new Error('Donor profile inaccessible.');
+        const donor = await donorRes.json();
+        if(!donor) throw new Error('Donor missing from database.');
+        
+        const qrData = JSON.stringify({id: donor.donor_id, name: donor.donor_name, phone: donor.do_phno, valid: true});
+        const canvas = document.createElement('canvas');
+        await QRCode.toCanvas(canvas, qrData, { width: 180, colorDark: "#050a15", colorLight: "#ffffff", margin: 1 });
+        
+        el.innerHTML = `
+          <div class="cert-card">
+            <div class="cert-title">🩸 Official Donor Passport</div>
+            <div class="cert-data"><strong>Donor Name:</strong> ${donor.donor_name}</div>
+            <div class="cert-data"><strong>Registration ID:</strong> #${donor.donor_id}</div>
+            <div class="cert-data"><strong>Blood Group:</strong> ${donor.ic || 'Verification Pending'}</div>
+            <div class="cert-data"><strong>Contact:</strong> ${donor.do_phno || 'N/A'}</div>
+            
+            <div class="cert-verified">✓ Medically Cleared for Donation</div>
+            
+            <div style="display:flex; justify-content:center; margin-top: 30px; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.1));">
+              ${canvas.outerHTML}
+            </div>
+            
+            <div style="text-align:center; margin-top: 20px; font-size: 0.8rem; color: #94a3b8;">
+              Scan at facility kiosk for rapid check-in.<br>Generated ${new Date().toLocaleString()}
+            </div>
+            
+            <button id="printBtn" onclick="window.print()" class="btn-primary" style="width:100%; padding:15px; border-radius:12px; margin-top:30px; font-size:1.1rem; border:none;">🖨️ Print Document</button>
+          </div>
+        `;
+      } catch(e){
+        el.innerHTML = `<div style="text-align:center; color:#ef4444; background:rgba(239,68,68,0.1); padding:20px; border-radius:12px; max-width:500px; margin:0 auto; border: 1px solid #ef4444;">
+          <strong>Security Notice:</strong> ${e.message}
+        </div>`;
+      }
+    });
+
+    initDonors();
+  </script>
+</body>
+</html>

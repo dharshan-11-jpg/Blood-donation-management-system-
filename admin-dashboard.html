@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Admin Dashboard - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Vibrant dynamic styles for admin grid */
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+      margin-bottom: 30px;
+    }
+    .module {
+      position: relative;
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 180px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    }
+    .module::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, #ef4444, #38bdf8);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .module:hover {
+      transform: translateY(-8px);
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(56, 189, 248, 0.4);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 20px rgba(56, 189, 248, 0.1);
+    }
+    .module:hover::before {
+      opacity: 1;
+    }
+    .module strong {
+      font-size: 1.25rem;
+      color: #fff;
+      margin-bottom: 10px;
+      display: block;
+      transition: color 0.3s ease;
+    }
+    .module:hover strong {
+      color: #38bdf8;
+    }
+    .module span {
+      color: #cbd5e1;
+      font-size: 0.95rem;
+      line-height: 1.5;
+    }
+    
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+    .metric {
+      background: linear-gradient(135deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0.01) 100%);
+      border: 1px solid rgba(255,255,255,0.05);
+      padding: 20px;
+      border-radius: 16px;
+      text-align: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .metric:hover {
+      transform: scale(1.05);
+      border-color: rgba(239, 68, 68, 0.3);
+      box-shadow: 0 10px 20px rgba(239, 68, 68, 0.15);
+    }
+    .metric strong {
+      font-size: 2.2rem;
+      background: linear-gradient(135deg, #fff, #94a3b8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+    .metric span {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="topbar" style="position:static; padding:0; background:none;">
+      <div class="logo">BloodFlow Admin</div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <span class="pill good" id="adminIdentity">Checking session</span>
+        <button class="btn-secondary" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel">
+        <div class="eyebrow">System command center</div>
+        <h1>Monitor donors, stock, requests, and readiness.</h1>
+        <p class="lead">
+          This admin dashboard now uses live summary data from the database so your demo can show
+          counts, fulfillment performance, and low-stock alerts from one screen.
+        </p>
+        <div class="metric-grid" id="metricGrid"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Admin actions</h2>
+          <span class="muted">Evaluation-ready shortcuts</span>
+        </div>
+        <div class="actions">
+          <button type="button" id="diagnosticsBtn">Run low-stock diagnostics</button>
+          <a href="/reports.html">Open analytics report center</a>
+          <a href="/requests.html" class="secondary">Review blood requests</a>
+          <a href="/feature-viewer.html?view=hospitals" class="secondary">Manage hospitals</a>
+          <a href="/feature-viewer.html?view=users_manage" class="secondary">Open user management</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="module-grid">
+      <a class="module" href="/blood.html">
+        <strong>Inventory ledger</strong>
+        <span>Check available units, blood types, expiry tracking, and collection records.</span>
+      </a>
+      <a class="module" href="/donors.html">
+        <strong>Donor registry</strong>
+        <span>Manage donor records, review eligibility-linked accounts, and support appointments.</span>
+      </a>
+      <a class="module" href="/patients.html">
+        <strong>Patient operations</strong>
+        <span>Inspect patient records and prepare request workflows for emergency matching.</span>
+      </a>
+      <a class="module" href="/calendar.html">
+        <strong>Appointment planning</strong>
+        <span>Track donation schedules, approve or reject slots, and keep donor availability aligned.</span>
+      </a>
+      <a class="module" href="/feature-viewer.html?view=camps">
+        <strong>Camp management</strong>
+        <span>Show advanced feature coverage with outreach camp scheduling support.</span>
+      </a>
+      <a class="module" href="/feature-viewer.html?view=logs">
+        <strong>Logs and backup view</strong>
+        <span>Present system activity and platform monitoring details during viva or demo.</span>
+      </a>
+      <a class="module" href="/feature-viewer.html?view=messages">
+        <strong>Broadcast messaging</strong>
+        <span>Send alerts, reply to users, and demonstrate secure donor-receiver communication.</span>
+      </a>
+      <a class="module" href="/feature-viewer.html?view=rewards">
+        <strong>Rewards and gamification</strong>
+        <span>Review badge claims and show leaderboard-style engagement features.</span>
+      </a>
+      <a class="module" href="/profile.html">
+        <strong>User profile QA</strong>
+        <span>Verify how personal settings, verification, location, and notifications behave end to end.</span>
+      </a>
+    </section>
+
+    <section class="data-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Inventory overview</h3>
+          <span class="muted">Grouped by blood type</span>
+        </div>
+        <div class="row-list" id="inventoryList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Critical alerts</h3>
+          <span class="muted">Immediate attention items</span>
+        </div>
+        <div class="row-list" id="lowStockList"></div>
+      </div>
+    </section>
+
+    <section class="three-grid">
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Emergency queue</h3>
+          <span class="muted">Cases needing fast action</span>
+        </div>
+        <div class="row-list" id="emergencyList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>System difference</h3>
+          <span class="muted">Why this is admin only</span>
+        </div>
+        <div class="row-list" id="roleControlList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Admin focus</h3>
+          <span class="muted">Operational responsibilities</span>
+        </div>
+        <div class="row-list" id="adminTaskList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const metricGrid = document.getElementById('metricGrid');
+    const inventoryList = document.getElementById('inventoryList');
+    const lowStockList = document.getElementById('lowStockList');
+    const adminIdentity = document.getElementById('adminIdentity');
+    const emergencyList = document.getElementById('emergencyList');
+    const roleControlList = document.getElementById('roleControlList');
+    const adminTaskList = document.getElementById('adminTaskList');
+
+    function metric(label, value, badge, badgeClass) {
+      return `
+        <div class="metric">
+          <div class="muted">${label}</div>
+          <div class="value">${value || 0}</div>
+          ${badge ? `<span class="pill ${badgeClass || ''}">${badge}</span>` : ''}
+        </div>
+      `;
+    }
+
+    function row(title, subtitle, badge, badgeClass) {
+      return `
+        <div class="row-item">
+          <div>
+            <strong>${title}</strong>
+            <span class="muted">${subtitle}</span>
+          </div>
+          ${badge ? `<span class="pill ${badgeClass || ''}">${badge}</span>` : ''}
+        </div>
+      `;
+    }
+
+    async function init() {
+      const sessionResponse = await fetch('/auth/me');
+      const session = await sessionResponse.json();
+      if (!session.user || session.user.role !== 'admin') {
+        location.href = '/login.html';
+        return;
+      }
+      adminIdentity.textContent = session.user.username;
+      const [summaryResponse, requestsResponse] = await Promise.all([
+        fetch('/dashboard/summary'),
+        fetch('/requests')
+      ]);
+      const summary = await summaryResponse.json();
+      const requests = await requestsResponse.json();
+      const emergencyCount = requests.filter((item) => item.emergency_flag || item.urgency_level === 'Critical').length;
+
+      metricGrid.innerHTML = [
+        metric('Registered donors', summary.counts.donorCount || 0),
+        metric('Registered patients', summary.counts.patientCount || 0),
+        metric('Active requests', summary.requestStats?.totalRequests || 0),
+        metric('Approval rate', `${summary.requestStats?.fulfillmentRate || '0.00'}%`),
+        metric('Upcoming appointments', summary.counts.upcomingAppointments || 0),
+        metric('Critical low stock', summary.lowStock.length || 0),
+        metric('Blood banks', summary.inventory ? summary.inventory.length : 0),
+        metric('Open emergencies', emergencyCount)
+      ].join('');
+
+      inventoryList.innerHTML = summary.inventory.length
+        ? summary.inventory.map((item) => row(item.blood_type, 'Total units available in storage', item.total_units, item.total_units <= 2 ? 'warn' : 'good')).join('')
+        : '<div class="muted">No inventory records found.</div>';
+
+      lowStockList.innerHTML = summary.lowStock.length
+        ? summary.lowStock.map((item) => row(item.blood_type, 'Low-stock threshold reached', `${item.total_units} unit(s)`, 'warn')).join('')
+        : '<div class="muted">No critical low-stock alerts right now.</div>';
+
+      emergencyList.innerHTML = emergencyCount
+        ? requests.filter((item) => item.emergency_flag || item.urgency_level === 'Critical').slice(0, 6).map((item) => row(`#${item.request_id} ${item.blood_type}`, item.hospital_name || 'Emergency destination pending', item.status, item.status === 'Pending' ? 'warn' : 'good')).join('')
+        : '<div class="muted">No emergency queue items right now.</div>';
+
+      roleControlList.innerHTML = [
+        row('Global request control', 'Approve, reject, and prioritize every request in the system', 'Admin only', 'good'),
+        row('User governance', 'Block accounts, verify donors, and review all users', 'Admin only', 'good'),
+        row('System-wide inventory', 'See platform counts instead of personal records', 'Admin only', 'good')
+      ].join('');
+
+      adminTaskList.innerHTML = [
+        row('Emergency prioritization', 'Handle critical blood requests before normal traffic', `${emergencyCount} live`, emergencyCount ? 'warn' : 'good'),
+        row('Community monitoring', 'Track users, donors, and unread contact activity', `${summary.requestStats?.totalRequests || 0} requests`, 'good'),
+        row('Fulfillment tracking', 'Watch request performance and supply pressure', `${summary.requestStats?.fulfillmentRate || '0.00'}%`, 'good')
+      ].join('');
+    }
+
+    document.getElementById('diagnosticsBtn').addEventListener('click', async () => {
+      const response = await fetch('/alerts/low-stock');
+      const lowStock = await response.json();
+      if (!lowStock.length) {
+        alert('No low-stock blood types found.');
+        return;
+      }
+      alert(lowStock.map((item) => `${item.blood_type}: ${item.units_available} unit(s) in this record`).join('\n'));
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/auth/logout', { method: 'POST' });
+      location.href = '/';
+    });
+
+    init().catch(() => {
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

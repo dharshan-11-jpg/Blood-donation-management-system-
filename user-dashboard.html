@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>User Dashboard - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --glass: rgba(255, 255, 255, 0.03);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --accent: #ff4d4d;
+    }
+    body {
+      background: radial-gradient(circle at top right, #1a1a2e, #16213e, #0f3460);
+      color: #e2e8f0;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: rgba(15, 23, 42, 0.4);
+      backdrop-filter: blur(20px);
+      border-right: 1px solid var(--glass-border);
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+    .sidebar-nav {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .nav-item {
+      padding: 12px 20px;
+      border-radius: 12px;
+      color: #94a3b8;
+      text-decoration: none;
+      transition: all 0.3s;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .nav-item:hover, .nav-item.active {
+      background: rgba(255, 77, 77, 0.1);
+      color: var(--accent);
+    }
+    .dashboard-main {
+      padding: 40px 5%;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 40px;
+    }
+    .welcome-text h1 {
+      font-size: 2.8rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .stat-card {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 24px;
+      padding: 25px;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::after {
+      content: "";
+      position: absolute;
+      top: 0; right: 0;
+      width: 80px; height: 80px;
+      background: radial-gradient(circle at center, var(--accent), transparent 70%);
+      opacity: 0.1;
+      filter: blur(20px);
+    }
+    .stat-card strong {
+      display: block;
+      font-size: 2.2rem;
+      margin-bottom: 5px;
+    }
+    .stat-card span {
+      color: #94a3b8;
+      font-size: 0.9rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .grid-layout {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 30px;
+    }
+    .panel {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 32px;
+      padding: 30px;
+      backdrop-filter: blur(10px);
+    }
+    .panel h3 {
+      margin-top: 0;
+      margin-bottom: 25px;
+      font-size: 1.4rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+    }
+    .action-card {
+      background: rgba(255,255,255,0.02);
+      border: 1px solid var(--glass-border);
+      border-radius: 20px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+    .action-card:hover {
+      background: rgba(255,255,255,0.05);
+      border-color: var(--accent);
+      transform: translateY(-5px);
+      box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+    }
+    .action-card strong { font-size: 1.1rem; }
+    .action-card span { font-size: 0.85rem; color: #94a3b8; line-height: 1.5; }
+    .badge-chip {
+      position: absolute;
+      top: 15px; right: 15px;
+      font-size: 0.65rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.05);
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .list-card {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 15px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      margin-bottom: 10px;
+    }
+    .list-card strong { font-size: 0.95rem; }
+    .list-card span { font-size: 0.85rem; color: #94a3b8; }
+    
+    .benefits-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .benefits-panel a, .benefits-panel button {
+      padding: 18px 25px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--glass-border);
+      color: white;
+      text-decoration: none;
+      font-weight: 600;
+      text-align: left;
+      transition: 0.3s;
+      cursor: pointer;
+    }
+    .benefits-panel a:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      transform: scale(1.02);
+    }
+    .benefits-panel a.secondary, .benefits-panel button.secondary {
+      background: rgba(0,0,0,0.2);
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .donor-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    label { font-size: 0.85rem; color: #94a3b8; margin-bottom: 8px; display: block; }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.2);
+      border: 1px solid var(--glass-border);
+      color: white;
+      font-family: inherit;
+    }
+    input:focus { border-color: var(--accent); outline: none; }
+    .card-appear { animation: cardAppear 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    @keyframes cardAppear {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @media (max-width: 1100px) {
+      .dashboard-layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .grid-layout { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-layout">
+    <aside class="sidebar">
+      <div class="logo">🩸 Blood<span style="color:var(--accent)">Flow</span></div>
+      <nav class="sidebar-nav">
+        <a href="/user-dashboard.html" class="nav-item active">🏠 Dashboard</a>
+        <a href="/calendar.html" class="nav-item">🗓️ Appointments</a>
+        <a href="/requests.html" class="nav-item">🩸 Requests</a>
+        <a href="/blood.html" class="nav-item">🧬 Inventory</a>
+        <a href="/profile.html" class="nav-item">👤 Profile</a>
+        <a href="#" id="logoutBtn" class="nav-item">🚪 Logout</a>
+      </nav>
+      <div class="panel" style="padding: 15px; margin-top: auto;">
+        <span style="font-size:0.75rem; color:#64748b">Emergency Hotline</span>
+        <strong style="display:block; color:var(--accent)">+1 800 BLOOD</strong>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-main">
+      <div id="quickStats" class="stats-row"></div>
+
+      <!-- INLINE DONOR REGISTER (Hidden by default, triggered from action grid) -->
+      <div id="donorRegisterPanel" class="form-glass card-appear" style="display:none; margin-bottom: 30px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+           <h3 style="margin:0;">Complete Donor Registration</h3>
+           <button class="btn-secondary" onclick="document.getElementById('donorRegisterPanel').style.display='none'">Close</button>
+        </div>
+        <form id="donorRegForm" class="donor-grid">
+          <div>
+            <label>Full Legal Name</label>
+            <input name="donor_name" placeholder="As per ID" required>
+          </div>
+          <div>
+            <label>Phone Number</label>
+            <input name="do_phno" placeholder="+1234567890">
+          </div>
+          <div>
+            <label>Date of Birth</label>
+            <input name="do_dob" type="date" required>
+          </div>
+          <div>
+            <label>Gender</label>
+            <select name="gender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;">
+            <label>Current Address</label>
+            <textarea name="do_add" rows="2" placeholder="Street, City, Zip"></textarea>
+          </div>
+          <div>
+            <label>Weight (kg)</label>
+            <input name="weight" type="number" step="0.1" placeholder="e.g. 70">
+          </div>
+          <div>
+            <label>Blood Group</label>
+            <select name="ic">
+              <option value="O+">O+</option>
+              <option value="O-">O-</option>
+              <option value="A+">A+</option>
+              <option value="A-">A-</option>
+              <option value="B+">B+</option>
+              <option value="B-">B-</option>
+              <option value="AB+">AB+</option>
+              <option value="AB-">AB-</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;">
+            <button type="submit" class="btn-primary" style="width:100%; padding:14px;">Confirm Donor Profile Creation</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="header-row">
+        <div class="welcome-text">
+          <span id="dateDisplay" style="color:var(--accent); font-weight:600; text-transform:uppercase; font-size:0.8rem; letter-spacing:0.1em;"></span>
+          <h1 id="welcomeUser">Welcome Back.</h1>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <button class="btn-secondary" onclick="location.href='/profile.html'">Settings</button>
+          <button class="btn-primary" onclick="location.href='/calendar.html'">New Appointment</button>
+        </div>
+      </div>
+
+      <div class="grid-layout">
+        <!-- LEFT: ACTION CARDS -->
+        <div class="panel card-appear">
+          <h3>Quick Actions</h3>
+          <div id="actionGrid" class="action-grid"></div>
+        </div>
+
+        <!-- RIGHT: RECENT & BENEFITS -->
+        <div style="display:flex; flex-direction:column; gap:30px;">
+          <div class="panel card-appear" style="animation-delay:0.1s">
+            <h3>Recent Activity</h3>
+            <div id="activityList"></div>
+          </div>
+
+          <div class="panel card-appear" style="animation-delay:0.2s">
+            <h3>Medical Benefits</h3>
+            <div id="benefitsPanel" class="benefits-panel"></div>
+          </div>
+          
+          <div class="panel card-appear" style="animation-delay:0.3s">
+            <h3>Health Status</h3>
+            <div id="healthPanel"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function init() {
+      const res = await fetch('/auth/me');
+      const data = await res.json();
+      if (!data.user) return location.href = '/login.html';
+
+      document.getElementById('welcomeUser').innerText = `Hello, ${data.user.name || data.user.username}.`;
+      document.getElementById('dateDisplay').innerText = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+
+      // Stats
+      const quickStats = document.getElementById('quickStats');
+      quickStats.innerHTML = `
+        <div class="stat-card"><strong>${data.donations.length}</strong><span>Total Donations</span></div>
+        <div class="stat-card"><strong>${data.requests.length}</strong><span>Your Requests</span></div>
+        <div class="stat-card"><strong>${data.appointments.filter(a=>a.status==='Approved').length}</strong><span>Approved Appts</span></div>
+        <div class="stat-card"><strong>${data.user.blood_group || 'O+'}</strong><span>Blood Group</span></div>
+      `;
+
+      // Actions
+      const actionGrid = document.getElementById('actionGrid');
+      actionGrid.innerHTML = [
+        { href: '/profile.html', title: 'Profile and verification', desc: 'Edit profile, location, privacy, health profile, and email verification.', badge: 'Personal data' },
+        { href: '/requests.html', title: 'Receiver request center', desc: 'Create blood requests, emergency broadcasts, and matched donor flow.', badge: 'Receiver flow' },
+        { href: '/appointments.html', title: 'Donation schedule', desc: 'Manage your donation appointments and readiness timeline.', badge: 'Scheduling' },
+        { href: '/calendar.html', title: 'Full calendar', desc: 'Open the full schedule calendar for bookings and availability.', badge: 'Calendar' },
+        { href: '/donors.html', title: 'Find Donor Centers', desc: 'Locate donor centers and view donor resources.', badge: 'Donor' },
+        { href: '/patients.html', title: 'Patient Registry', desc: 'Register recipient patients for blood matching.', badge: 'Patient' },
+        { href: '#', id: 'openDonorRegister', title: 'Register as a donor', desc: 'Create your donor profile from the dashboard and book appointments.', badge: 'Register' },
+        { href: '/certificate.html', title: 'Download certificate', desc: 'Open your donor certificate and download a printable recognition file.', badge: 'Donor reward' },
+        { href: '/feature-viewer.html?view=lab_report', title: 'Health lab report', desc: 'Check your donor screening data and donation health summary.', badge: 'Medical' },
+        { href: '/feature-viewer.html?view=rewards', title: 'Rewards and badges', desc: 'Claim donor rewards and show gamification progress.', badge: 'Gamification' },
+        { href: '/feature-viewer.html?view=messages', title: 'Chat and support', desc: 'Message support or review secure communication features.', badge: 'Messaging' },
+        { href: '/reports.html', title: 'Donation reports', desc: 'View generated donation and receipt reports.', badge: 'Reports' },
+        { href: '/blood.html', title: 'Blood inventory view', desc: 'Browse live blood availability and stock awareness.', badge: 'Awareness' }
+      ].map((item) => `
+        <a ${item.id ? `id="${item.id}"` : ''} class="action-card" href="${item.href}">
+          <strong>${item.title}</strong>
+          <span>${item.desc}</span>
+          <div class="badge-chip">${item.badge}</div>
+        </a>
+      `).join('');
+
+      // open donor register inline when clicked
+      const openReg = document.getElementById('openDonorRegister');
+      if (openReg) {
+        openReg.addEventListener('click', (e) => {
+          e.preventDefault();
+          const donorPanel = document.getElementById('donorRegisterPanel');
+          if (donorPanel) donorPanel.style.display = 'block';
+          window.scrollTo({ top: donorPanel ? donorPanel.offsetTop - 20 : 0, behavior: 'smooth' });
+        });
+      }
+
+      const activityList = document.getElementById('activityList');
+      const formatDate = (d) => new Date(d).toLocaleDateString();
+      const recentActivity = [
+        ...data.requests.map((item) => ({
+          title: `Request #${item.request_id}`,
+          text: `${item.blood_type}  -  ${item.status}`,
+          date: item.requested_at
+        })),
+        ...data.appointments.map((item) => ({
+          title: `Appointment #${item.appt_id}`,
+          text: `${item.status}  -  ${formatDate(item.appt_date_time)}`,
+          date: item.appt_date_time
+        })),
+        ...data.donations.map((item) => ({
+          title: `Donation #${item.blood_id}`,
+          text: `${item.blood_type || 'Unknown type'}  -  ${formatDate(item.donation_date)}`,
+          date: item.donation_date
+        }))
+      ].sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0));
+
+      activityList.innerHTML = recentActivity.length
+        ? recentActivity.slice(0, 6).map((item) => {
+            let link = '#';
+            if (item.title.includes('Appointment') && item.text.includes('Approved')) {
+              link = `/appointments/${item.title.split('#')[1]}/health-report/html`;
+            } else if (item.title.includes('Donation')) {
+              link = `/appointments/${item.title.split('#')[1]}/receipt/html`;
+            }
+            
+            return `
+              <a href="${link}" class="list-card" style="text-decoration:none; display:block;" ${link !== '#' ? 'target="_blank"' : ''}>
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <div>
+                    <strong style="display:block;">${item.title}</strong>
+                    <span style="color:#94a3b8; font-size:0.9rem;">${item.text}</span>
+                  </div>
+                  ${link !== '#' ? '<span style="font-size:1.2rem; opacity:0.5;">→</span>' : ''}
+                </div>
+              </a>
+            `;
+          }).join('')
+        : '<div class="list-card"><strong>No activity yet</strong><span>Your donation and request history will appear here after your first actions.</span></div>';
+
+      const healthPanel = document.getElementById('healthPanel');
+      healthPanel.innerHTML = [
+        `<div><label>Weight</label><strong>${data.user.weight || '70'} kg</strong></div>`,
+        `<div><label>Blood Pressure</label><strong>${data.user.bp || '120/80'}</strong></div>`,
+        `<div><label>Last Donation</label><strong>${data.donations[0] ? formatDate(data.donations[0].donation_date) : 'N/A'}</strong></div>`
+      ].map(h => `<div style="padding:10px 0; border-bottom:1px solid rgba(255,255,255,0.05)">${h}</div>`).join('');
+
+      const benefitsPanel = document.getElementById('benefitsPanel');
+      benefitsPanel.innerHTML = `
+        <a href="/certificate.html">Open donor certificate</a>
+        <a href="/feature-viewer.html?view=lab_report">View health lab report</a>
+        <a href="/feature-viewer.html?view=rewards" class="secondary">🏆 Check rewards and badges</a>
+        <button id="downloadTaxReceiptBtn" class="secondary">⬇️ Download Tax Receipt</button>
+        <a href="/feature-viewer.html?view=receipts" class="secondary">View all receipts and records</a>
+      `;
+
+      document.getElementById('logoutBtn').onclick = async () => {
+        await fetch('/auth/logout', { method: 'POST' });
+        location.href = '/login.html';
+      };
+
+      document.getElementById('donorRegForm').onsubmit = async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        const payload = Object.fromEntries(formData.entries());
+        const res = await fetch('/donors/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (result.donor_id) {
+          alert('Donor profile created successfully!');
+          location.reload();
+        } else {
+          alert(result.error || 'Registration failed');
+        }
+      };
+
+      document.getElementById('downloadTaxReceiptBtn').onclick = () => {
+         const latestDonation = data.donations[0];
+         if(!latestDonation) return alert('No recent donation found to generate receipt.');
+         window.open(`/appointments/${latestDonation.appointment_id || 0}/receipt/html`, '_blank');
+      };
+    }
+    init();
+  </script>
+</body>
+</html>

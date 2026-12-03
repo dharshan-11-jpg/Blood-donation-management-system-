@@ -1,0 +1,127 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Admin Panel - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="logo">Blood<span style="color:#8bd3ff">Flow</span> <span class="small">Admin Dashboard</span></div>
+      <div id="navLinks"></div>
+    </div>
+    <div class="card">
+      <h2>Admin Dashboard</h2>
+      <div id="authStatus"></div>
+      <div class="row" style="gap:12px;margin-bottom:16px">
+        <button id="statsBtn" class="primary">Load Stats</button>
+        <button id="lowStockBtn">🚨 Low Stock Alert</button>
+      </div>
+      <div id="dashboard"></div>
+      <div style="margin-top:24px">
+        <h3>Quick Actions</h3>
+        <div class="row">
+          <a href="/requests.html" class="primary" style="padding:12px">Manage Requests</a>
+          <a href="/appointments.html" style="padding:12px">Manage Appointments</a>
+          <a href="/profile.html" style="padding:12px">My Profile</a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    async function showAuth(){
+      const res = await fetch('/auth/me');
+      const j = await res.json();
+      const nav = document.getElementById('navLinks');
+      const status = document.getElementById('authStatus');
+      if(j.user && j.user.role === 'admin'){
+        nav.innerHTML = `<a href="/">Home</a> | <a href="/donors.html">Donors</a> | <a href="/blood.html">Inventory</a> | <a href="/requests.html">Requests</a> | <a href="/calendar.html">Calendar</a> | <a href="/appointments.html">Appts</a> | <a href="/reports.html">Reports</a> | <a href="/profile.html">Profile</a> | <a id="logout" href="#">Logout</a>`;
+        status.innerHTML = `<p>Logged in as <strong>${j.user.username}</strong> (${j.user.role})</p>`;
+        document.getElementById('logout').addEventListener('click', async e=>{ e.preventDefault(); await fetch('/auth/logout',{method:'POST'}); location.reload(); });
+      } else {
+        status.innerHTML = '<p><a href="/login.html">Admin login required</a></p>';
+        nav.innerHTML = '<a href="/login.html">Login</a>';
+      }
+    }
+
+    async function loadStats(){
+      const dashboard = document.getElementById('dashboard');
+      dashboard.innerHTML = '<div>Loading...</div>';
+      try {
+        const [donorsRes, inventoryRes, requestsRes, lowRes] = await Promise.all([
+          fetch('/reports/donors'),
+          fetch('/reports/inventory'),
+          fetch('/reports/requests'),
+          fetch('/alerts/low-stock?threshold=2')
+        ]);
+        const donors = await donorsRes.json();
+        const inventory = await inventoryRes.json();
+        const requests = await requestsRes.json();
+        const low = await lowRes.json();
+        let html = `
+          <div class="stats-grid">
+            <div class="stat-card">
+              <h3>Total Donors</h3>
+              <div class="big-num">${donors.totalDonors || 0}</div>
+            </div>
+            <div class="stat-card">
+              <h3>Fulfillment Rate</h3>
+              <div class="big-num">${requests.fulfillmentRate || 0}%</div>
+            </div>
+            <div class="stat-card">
+              <h3>Low Stock 🚨</h3>
+              <div class="big-num ${low.length ? 'alert' : 'ok'}">${low.length}</div>
+            </div>
+            <div class="stat-card">
+              <h3>Pending Requests</h3>
+              <div class="big-num">${requests.statusStats?.find(s => s.status === 'Pending')?.count || 0}</div>
+            </div>
+          </div>
+          <h4>Blood Stock by Type</h4>
+          <table>
+            <thead><tr><th>Type</th><th>Units</th></tr></thead>
+            <tbody>
+        `;
+        (inventory.stockByType || []).forEach(s => {
+          html += `<tr><td>${s.blood_type}</td><td>${s.total || 0}</td></tr>`;
+        });
+        html += '</tbody></table>';
+        dashboard.innerHTML = html;
+      } catch(e) {
+        dashboard.innerHTML = '<div class="error">Error loading stats (check DB/server)</div>';
+      }
+    }
+
+    document.getElementById('statsBtn').addEventListener('click', loadStats);
+
+    document.getElementById('lowStockBtn').addEventListener('click', async () => {
+      try {
+        const res = await fetch('/alerts/low-stock?threshold=2');
+        const low = await res.json();
+        if (low.length) {
+          let msg = `🚨 LOW STOCK ALERT (${low.length} items):\\n\\n`;
+          low.forEach(l => msg += `• ${l.blood_type}: ${l.units_available} units\\n  Exp: ${l.expiry_date || 'N/A'} | Donated: ${l.donation_date ? new Date(l.donation_date).toLocaleDateString() : 'N/A'}\\n`);
+          alert(msg);
+        } else {
+          alert('✅ All stock levels OK!');
+        }
+      } catch(e) {
+        alert('Error checking stock');
+      }
+    });
+
+    showAuth();
+  </script>
+  <style>
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: rgba(255,255,255,0.1); padding: 20px; border-radius: 12px; text-align: center; }
+    .big-num { font-size: 2.5em; font-weight: bold; margin: 8px 0; }
+    .big-num.alert { color: #ef4444; animation: pulse 2s infinite; }
+    .big-num.ok { color: #10b981; }
+    .error { color: #ff6b6b; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+  </style>
+</body>
+</html>
+

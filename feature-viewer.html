@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Extended System Features - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+    .table-container { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255,255,255,0.03); color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; padding: 15px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05); }
+    td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.02); color: #e2e8f0; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+    
+    .view-selector { display:flex; gap:10px; margin-bottom:20px; overflow-x:auto; padding-bottom:10px; }
+    .v-btn { padding:10px 20px; border-radius:12px; background:rgba(255,255,255,0.05); color:#94a3b8; border:1px solid rgba(255,255,255,0.1); cursor:pointer; font-weight:600; transition:0.3s; white-space:nowrap; }
+    .v-btn:hover, .v-btn.active { background:rgba(255,107,107,0.1); color:#ff6b6b; border-color:#ff6b6b; }
+    
+    .form-glass { background: rgba(255,255,255,0.02); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 20px; }
+    input, textarea { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; font-family: 'Outfit'; margin-bottom: 10px; }
+    input:focus, textarea:focus { outline: none; border-color: #ff6b6b; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding: 8px 20px;">Back</button></div>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div class="page-header">
+      <div>
+        <h1 style="font-size: 2rem;">Extended Platform Services</h1>
+        <p style="color: #94a3b8;" id="roleStatus">Verifying secure access...</p>
+      </div>
+    </div>
+    
+    <div class="view-selector">
+      <button class="v-btn" onclick="setView('profile')" id="btn-profile">👤 Health Profile</button>
+      <button class="v-btn" onclick="setView('receipts')" id="btn-receipts">🧾 Tax Receipts</button>
+      <button class="v-btn" onclick="setView('hospitals')" id="btn-hospitals">🗺️ Hospital Locator</button>
+      <button class="v-btn" onclick="setView('rewards')" id="btn-rewards">🏆 Rewards Status</button>
+      <button class="v-btn" onclick="setView('messages')" id="btn-messages">💬 Secure Messaging</button>
+      <button class="v-btn" onclick="setView('lab_report')" id="btn-lab_report">🔬 Blood Lab Report</button>
+    </div>
+
+    <div class="table-container" id="contentArea"></div>
+  </div>
+
+  <script>
+    let isAdmin = false;
+    let currentView = new URLSearchParams(window.location.search).get('view') || 'receipts';
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/auth/me');
+        const data = await res.json();
+        if(!data.user) { location.href='/login.html'; return; }
+        if(data.user.role === 'admin') {
+          isAdmin = true;
+          document.getElementById('roleStatus').innerText = "Admin Authorized. Viewing & Managing all Global System Records.";
+          document.getElementById('roleStatus').style.color = "#34d399";
+        } else {
+          document.getElementById('roleStatus').innerText = "User Mode Active. Standard records only.";
+        }
+      } catch(e) {}
+    }
+
+    function setView(view) {
+      document.querySelectorAll('.v-btn').forEach(b => b.classList.remove('active'));
+      let btn = document.getElementById('btn-' + view);
+      if(btn) btn.classList.add('active');
+      currentView = view;
+      loadContent();
+    }
+
+    async function loadContent() {
+      const el = document.getElementById('contentArea');
+      el.innerHTML = '<p style="color:#94a3b8;">Syncing with encrypted databanks...</p>';
+      
+      try {
+        const res = await fetch('/ext/' + currentView);
+        const data = await res.json();
+
+        // 1. PROFILE
+        if(currentView === 'profile') {
+          if(isAdmin) {
+             el.innerHTML = '<div style="color:#facc15;">Admins do not possess a Health Profile. Please use normal accounts.</div>';
+             return;
+          }
+          el.innerHTML = `
+            <div class="form-glass" style="max-width:500px;">
+              <h3>Update Health Record</h3>
+              <form id="profForm">
+                <label>Allergies</label>
+                <input name="allergies" value="${data.allergies || ''}" placeholder="e.g. Penicillin">
+                <label>Medical History</label>
+                <textarea name="med_history" rows="4" placeholder="Brief history...">${data.med_history || ''}</textarea>
+                <button class="btn-primary" type="submit" style="padding:10px 20px;">Save Profile</button>
+              </form>
+            </div>
+          `;
+          document.getElementById('profForm').onsubmit = async (e) => {
+             e.preventDefault();
+             await fetch('/ext/profile', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+               allergies: e.target.allergies.value, med_history: e.target.med_history.value
+             })});
+             alert('Records Upgraded Successfully');
+          };
+        }
+
+        // 2. RECEIPTS
+        if(currentView === 'receipts') {
+          if(!data || !data.length) return el.innerHTML = '<div style="color:#facc15; padding:20px;">No receipts generated.</div>';
+          let html = `<table><thead><tr><th>Receipt ID</th>${isAdmin?'<th>User ID</th>':''}<th>Amount ($)</th><th>Description</th><th>Type</th><th>Appointment</th><th>Date Issued</th></tr></thead><tbody>`;
+          data.forEach(r => {
+             html += `<tr><td>#REC-${r.receipt_id}</td>${isAdmin? '<td>'+r.user_id+'</td>':''}
+                      <td style="color:#34d399; font-weight:bold;">$${r.amount}</td>
+                      <td>${r.description || r.receipt_code || 'Donation Receipt'}</td>
+                      <td>${r.receipt_type || 'Donation'}</td>
+                      <td>${r.appointment_id ? '#APT-' + r.appointment_id : '—'}</td>
+                      <td>${new Date(r.date_issued).toLocaleString()}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+        }
+
+        // 3. HOSPITALS
+        if(currentView === 'hospitals') {
+          let html = `<table><thead><tr><th>Internal ID</th><th>Hospital Facility Name</th><th>Address</th><th>Type</th></tr></thead><tbody>`;
+          data.forEach(h => {
+             html += `<tr><td>#H-${h.hospital_id}</td><td style="color:#8bd3ff; font-weight:bold;">${h.name}</td>
+                      <td>${h.address}</td><td>${h.type}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+        }
+
+        // 4. REWARDS & LEADERBOARD
+        if(currentView === 'rewards') {
+          // Fetch summary and leaderboard in parallel
+          const [summaryRes, leaderboardRes] = await Promise.all([
+            fetch('/ext/rewards/summary'),
+            fetch('/leaderboard')
+          ]);
+          const summary = await summaryRes.json();
+          const leaderboard = await leaderboardRes.json();
+
+          let html = `
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:20px; margin-bottom:20px;">
+            <div class="form-glass" style="margin:0;">
+              <h3 style="color:#fbbf24;">Donor Rank: Level ${summary.level || 1}</h3>
+              <p style="font-size:2rem; font-weight:800; color:white; margin:10px 0;">${summary.points || 0} <span style="font-size:1rem; color:#94a3b8;">Total Points</span></p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+                ${(summary.badges || []).map(b => `<span title="${b.desc}" style="background:rgba(255,255,255,0.05); padding:4px 10px; border-radius:20px; font-size:0.8rem;">${b.icon} ${b.name}</span>`).join('')}
+              </div>
+            </div>
+            <div class="form-glass" style="margin:0;">
+              <h3 style="color:#34d399;">Global Leaderboard</h3>
+              <div style="max-height:150px; overflow-y:auto; font-size:0.9rem;">
+                ${leaderboard.map((l, i) => `
+                  <div style="display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid rgba(255,255,255,0.05);">
+                    <span>${i+1}. ${l.display_name}</span>
+                    <strong style="color:#34d399;">${l.donation_count} Donations</strong>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+          `;
+
+          if(!isAdmin) {
+             html += `
+             <div class="form-glass" style="max-width:100%; margin-bottom:20px;">
+               <h3>Claim Donor Reward Item</h3>
+               <p style="font-size:0.85rem; color:#94a3b8; margin-bottom:15px;">Use your points to request physical rewards or vouchers. Admin will process your request.</p>
+               <form id="rewardForm" style="display:flex;gap:10px;">
+                 <input name="item_name" placeholder="Item requested (e.g. T-Shirt, Coffee Voucher, Powerbank)" required style="flex:1;">
+                 <button class="btn-primary" type="submit" style="white-space:nowrap; padding:10px 20px;">Issue Claim Request</button>
+               </form>
+             </div>`;
+          }
+
+          html += `<h4 style="color:#94a3b8; margin-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px;">Recent Claims History</h4>
+          <table><thead><tr><th>Claim ID</th>${isAdmin?'<th>User</th>':''}<th>Claimed Item</th><th>Processed Date</th></tr></thead><tbody>`;
+          
+          if(!data.length) {
+            html += `<tr><td colspan="${isAdmin?4:3}" style="text-align:center; color:#64748b; padding:20px;">No claims history found.</td></tr>`;
+          } else {
+            data.forEach(r => {
+               html += `<tr><td>#CLM-${r.claim_id}</td>${isAdmin? '<td style="color:#8bd3ff">'+(r.username || r.user_id)+'</td>':''}
+                        <td style="color:#facc15; font-weight:bold;">${r.item_name}</td>
+                        <td>${new Date(r.claim_date).toLocaleString()}</td></tr>`;
+            });
+          }
+          html += '</tbody></table>';
+          el.innerHTML = html;
+
+          if(!isAdmin) document.getElementById('rewardForm').onsubmit = async (e) => {
+             e.preventDefault();
+             const res = await fetch('/ext/rewards/claim', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ item_name: e.target.item_name.value }) });
+             if(res.ok) {
+               alert('Claim request transmitted successfully!');
+               loadContent();
+             }
+          };
+        }
+
+        // 5. MESSAGES
+        if(currentView === 'messages') {
+          let html = `
+          <div class="form-glass" style="max-width:600px;">
+            <h3>${isAdmin ? 'Broadcast / Reply' : 'Contact Support & Medics'}</h3>
+            <form id="msgForm" style="display:flex; flex-direction:column; gap:10px;">
+              ${isAdmin ? '<input type="number" name="target_id" placeholder="Target User ID" required>' : ''}
+              <textarea name="content" rows="3" placeholder="Write your transmission here..." required></textarea>
+              <button class="btn-primary" type="submit" style="align-self:flex-start; padding:10px 20px;">Transmit Securely</button>
+            </form>
+          </div>
+          `;
+          html += `<table><thead><tr><th>MSG_ID</th>${isAdmin?'<th>Participant</th>':''}<th>Sender</th><th>Timestamp</th><th>Datagram Body</th></tr></thead><tbody>`;
+          data.forEach(m => {
+             let color = m.sender === 'Admin' ? '#ef4444' : '#34d399';
+             html += `<tr><td>#MSG-${m.msg_id}</td>${isAdmin? '<td style="color:#8bd3ff">'+(m.username||m.user_id)+'</td>':''}
+                      <td style="color:${color}; font-weight:bold;">${m.sender}</td>
+                      <td>${new Date(m.created_at).toLocaleString()}</td>
+                      <td style="color:#e2e8f0; max-width:400px; white-space:pre-wrap;">${m.content}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+
+          document.getElementById('msgForm').onsubmit = async (e) => {
+             e.preventDefault();
+             const payload = { content: e.target.content.value };
+             if(isAdmin) payload.target_id = e.target.target_id.value;
+             await fetch('/ext/messages', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+             loadContent();
+          };
+        }
+
+        // 6. LAB REPORT
+        if(currentView === 'lab_report') {
+          if(!data.available) {
+             el.innerHTML = `<div style="text-align:center; color:#facc15; padding:40px;"><h3>No Labs Found</h3><p>${data.error || 'Your report is currently being processed or you have not completed a screening.'}</p></div>`;
+             return;
+          }
+          el.innerHTML = `
+          <div style="background: white; color: #111; padding: 40px; border-radius: 8px; max-width: 800px; margin: 0 auto; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+            <div style="display:flex; justify-content:space-between; border-bottom: 3px solid #b8860b; padding-bottom: 15px; margin-bottom: 20px;">
+               <h2 style="font-family:'Cinzel', serif; margin:0; color:#111;">Official Pathology Report</h2>
+               <div style="text-align:right;">
+                 <strong>Source:</strong> ${data.source_type || 'Donation screening'}<br>
+                 <strong>Date:</strong> ${new Date(data.test_date).toLocaleDateString()}<br>
+                 <strong>Status:</strong> <span style="color:${data.status === 'VERIFIED' ? 'green' : '#facc15'};">${data.status}</span>
+               </div>
+            </div>
+            <table style="width:100%; border-collapse:collapse; margin-bottom:20px; color:#111;">
+               <tbody>
+                  <tr><td style="padding:10px; border-bottom:1px solid #ddd; font-weight:bold;">Hemoglobin (g/dL)</td><td style="padding:10px; border-bottom:1px solid #ddd; text-align:right;">${data.hemoglobin}</td></tr>
+                  <tr><td style="padding:10px; border-bottom:1px solid #ddd; font-weight:bold;">Platelet Count (x10^9/L)</td><td style="padding:10px; border-bottom:1px solid #ddd; text-align:right;">${data.platelets}</td></tr>
+                  <tr><td style="padding:10px; border-bottom:1px solid #ddd; font-weight:bold;">Blood Pressure</td><td style="padding:10px; border-bottom:1px solid #ddd; text-align:right;">${data.blood_pressure}</td></tr>
+                  <tr><td style="padding:10px; border-bottom:1px solid #ddd; font-weight:bold;">Cholesterol</td><td style="padding:10px; border-bottom:1px solid #ddd; text-align:right;">${data.cholesterol}</td></tr>
+               </tbody>
+            </table>
+            <h4 style="margin-bottom:10px; color:#111;">Infectious Disease Screening</h4>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom: 30px; background:#f9fafb; padding:15px; border-radius:5px;">
+              <div><strong>HIV:</strong> <span style="color:green;">${data.infectious_diseases.hiv}</span></div>
+              <div><strong>Hepatitis B:</strong> <span style="color:green;">${data.infectious_diseases.hepatitis_b}</span></div>
+              <div><strong>Hepatitis C:</strong> <span style="color:green;">${data.infectious_diseases.hepatitis_c}</span></div>
+              <div><strong>Syphilis:</strong> <span style="color:green;">${data.infectious_diseases.syphilis}</span></div>
+            </div>
+            <div style="background:#eef2ff; padding: 20px; border-left: 4px solid #3b82f6; color:#111;">
+              <strong>Chief Medical Officer Notes:</strong><br>
+              ${data.doctor_notes}
+            </div>
+            <button onclick="window.print()" class="btn-primary" style="margin-top:20px; padding:10px; width:100%;">🖨️ Print Clinical Record</button>
+          </div>
+          <style>@media print { body { background: white !important; } .topbar, .page-header, .view-selector, .btn-primary { display:none !important; } .table-container { box-shadow:none !important; border:none !important; } } </style>
+          `;
+        }
+        
+        // 7. CAMPS (ADMIN)
+        if(currentView === 'camps') {
+          let html = `
+          <div class="form-glass">
+            <h3 style="color:#eab308;">Host New Blood Camp</h3>
+            <form id="campForm" style="display:flex; gap:10px;">
+              <input name="name" placeholder="Event Title" required>
+              <input name="location" placeholder="Location Name/Coordinates" required>
+              <input name="camp_date" type="date" required style="width:200px;">
+              <button class="btn-primary" type="submit" style="white-space:nowrap; padding:10px 20px;">Deploy Camp Array</button>
+            </form>
+          </div>
+          <table><thead><tr><th>Camp ID</th><th>Operation Designation</th><th>Location Area</th><th>Launch Date</th><th>Volunteers Registered</th><th>Status</th></tr></thead><tbody>`;
+          
+          if(data.length === 0) html += `<tr><td colspan="6" style="text-align:center;">No Camps Scheduled for deployment.</td></tr>`;
+          
+          data.forEach(c => {
+             html += `<tr><td>#CMP-${c.camp_id}</td>
+                      <td style="color:#facc15; font-weight:bold;">${c.name}</td>
+                      <td>${c.location}</td>
+                      <td>${new Date(c.camp_date).toLocaleDateString()}</td>
+                      <td style="color:#8bd3ff;">${c.participants}</td>
+                      <td><span style="color:#34d399">${c.status}</span></td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+
+          document.getElementById('campForm').onsubmit = async (e) => {
+             e.preventDefault();
+             await fetch('/ext/camps', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({
+               name: e.target.name.value, location: e.target.location.value, camp_date: e.target.camp_date.value
+             })});
+             loadContent();
+          };
+        }
+
+        // 8. USERS MANAGE (ADMIN)
+        if(currentView === 'users_manage') {
+          let html = `
+          <div style="margin-bottom: 20px; color:#eab308; border-left:4px solid #eab308; padding-left:15px;">
+             <strong>CRITICAL AUTHORIZATION SYSTEM:</strong> Below is the Master Node User database. Revoking access will prevent authentication.
+          </div>
+          <table><thead><tr><th>Node ID</th><th>Username</th><th>Email</th><th>Auth Level</th><th>Security Status</th><th>Actions</th></tr></thead><tbody>`;
+          
+          data.forEach(u => {
+             const statColor = u.status === 'Active' ? '#34d399' : '#ef4444';
+             const btnTarget = u.status === 'Active' ? 'Blocked' : 'Active';
+             const btnColor = u.status === 'Active' ? 'btn-secondary' : 'btn-primary';
+             
+             html += `<tr><td>#USR-${u.user_id}</td>
+                      <td style="color:#8bd3ff; font-weight:bold;">${u.username}</td>
+                      <td>${u.email || 'N/A'}</td>
+                      <td>${u.role.toUpperCase()}</td>
+                      <td><span style="color:${statColor}; font-weight:600;">${u.status}</span></td>
+                      <td><button onclick="toggleUser(${u.user_id}, '${btnTarget}')" class="${btnColor}" style="padding:6px 12px; border:none; box-shadow:none; border-radius:6px; cursor:pointer;">Set ${btnTarget}</button></td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+        }
+
+        // 9. SYSTEM LOGS & BACKUPS (ADMIN)
+        if(currentView === 'logs') {
+          let html = `
+          <div style="background:rgba(255,255,255,0.02); padding:20px; border-radius:15px; border:1px solid rgba(255,255,255,0.05); margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+             <div>
+               <h3 style="color:#eab308; margin:0;">Database Architecture Backup</h3>
+               <p style="color:#94a3b8; font-size:0.9rem; margin-top:5px;">Generate an encrypted .SQL physical dump of all connected MySQL databanks.</p>
+             </div>
+             <button class="btn-primary" onclick="window.location.href='/ext/backup'" style="white-space:nowrap; border-radius:10px;">💾 Download SQL Backup</button>
+          </div>
+          <h4 style="color:#94a3b8; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">Live Administrator Actions</h4>
+          <table><thead><tr><th>Trace ID</th><th>Executed Action</th><th>Executing Identity</th><th>IPv4 Origin</th><th>Timestamp</th></tr></thead><tbody>`;
+          
+          data.forEach(l => {
+             html += `<tr><td style="color:#94a3b8;">${l.id}</td>
+                      <td style="color:#8bd3ff; font-weight:bold;">${l.action}</td>
+                      <td style="color:#facc15;">${l.user}</td>
+                      <td style="font-family:monospace;">${l.ip}</td>
+                      <td>${new Date(l.time).toLocaleString()}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          el.innerHTML = html;
+        }
+
+      } catch(e) {
+        el.innerHTML = `<span style="color:#f87171;">Failed reading Subsystems.</span>`;
+      }
+    }
+
+    window.toggleUser = async function(id, action) {
+       await fetch('/ext/users_manage/' + id, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status: action}) });
+       loadContent();
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkAuth();
+      setView(currentView); // Initial load
+    });
+  </script>
+</body>
+</html>

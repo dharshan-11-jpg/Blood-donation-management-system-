@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Patients Registry - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+    .table-container { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255,255,255,0.05); border-radius: 20px; overflow: hidden; padding: 20px; }
+    table { width: 100%; border-collapse: collapse; }
+    th { background: rgba(255,255,255,0.03); color: #94a3b8; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; padding: 15px; text-align: left; border-bottom: 2px solid rgba(255,255,255,0.05); }
+    td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.02); color: #e2e8f0; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+    .search-bar { width: 100%; padding: 12px 20px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: white; margin-bottom: 20px; font-family: 'Outfit'; }
+    .search-bar:focus { outline: none; border-color: #ff6b6b; }
+    
+    .form-glass { background: rgba(255,255,255,0.02); backdrop-filter: blur(10px); padding: 20px; border-radius: 16px; border: 1px solid rgba(255,255,255,0.05); margin-bottom: 30px; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding: 8px 20px;">Back to Dashboard</button></div>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div class="page-header">
+      <div>
+        <h1 style="font-size: 2rem;">Patients Registry</h1>
+        <p style="color: #94a3b8;">Manage recipient patient records.</p>
+      </div>
+    </div>
+
+    <!-- Registration Form -->
+    <div class="form-glass">
+      <h3 style="margin-bottom: 15px;">Register New Patient</h3>
+      <form id="patForm" style="display:flex; gap:15px; align-items:center; flex-wrap:wrap;">
+        <input name="pa_name" placeholder="Patient Full Name" required style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <input name="pa_phno" placeholder="Phone Number" style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <input name="h_address" placeholder="Hospital Address" style="flex:1; padding:12px; border-radius:10px; border:1px solid rgba(255,255,255,0.1); background:rgba(0,0,0,0.3); color:white;">
+        <button class="btn-primary" type="submit" style="padding:12px 25px; border-radius:10px;">Register Profile</button>
+      </form>
+    </div>
+
+    <div class="table-container">
+      <input type="text" id="searchInput" class="search-bar" placeholder="🔍 Search patients by name...">
+      <div id="patList">Loading...</div>
+    </div>
+  </div>
+
+  <script>
+    let patData = [];
+    let isAdmin = false;
+
+    async function load() {
+      try {
+        const authRes = await fetch('/auth/me');
+        const authData = await authRes.json();
+        isAdmin = (authData.user && authData.user.role === 'admin');
+        if (isAdmin) {
+          const formPanel = document.querySelector('.glass-panel');
+          if (formPanel) formPanel.style.display = 'none';
+        }
+
+        const res = await fetch('/patients');
+        patData = await res.json();
+        renderTable(patData);
+      } catch(e) {
+        document.getElementById('patList').innerHTML = 'Error loading data.';
+      }
+    }
+
+    function renderTable(data) {
+      const el = document.getElementById('patList');
+      if(!data || !data.length) {
+        return el.innerHTML = '<div style="color:#94a3b8; text-align:center; padding: 20px;">No patients found.</div>';
+      }
+      let html = '<table><thead><tr><th>Patient ID</th><th>Full Name</th><th>Phone</th><th>Hospital Address</th><th>Home Address</th>' + (isAdmin ? '<th>Actions</th>' : '') + '</tr></thead><tbody>';
+      data.forEach(d => {
+        html += `<tr>
+          <td>#${d.patient_id}</td>
+          <td style="font-weight:600; color:#8bd3ff">${d.pa_name}</td>
+          <td>${d.pa_phno || '-'}</td>
+          <td>${d.h_address || '-'}</td>
+          <td>${d.pa_address || '-'}</td>
+          ${isAdmin ? `<td><button data-id="${d.patient_id}" class="del btn-secondary" style="padding:4px 8px; border-radius:5px; font-size:0.8rem; cursor:pointer; color:#ef4444; border-color: rgba(239,68,68,0.5);">Delete</button></td>` : ''}
+        </tr>`;
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      document.querySelectorAll('.del').forEach(btn => btn.addEventListener('click', async e => { 
+        const id=e.target.dataset.id; 
+        if(!confirm('Permanently delete patient #'+id+'?')) return; 
+        await fetch('/patients/'+id, {method:'DELETE'}); 
+        load(); 
+      }));
+    }
+
+    document.getElementById('searchInput').addEventListener('keyup', (e) => {
+      const q = e.target.value.toLowerCase();
+      const filtered = patData.filter(d => 
+        (d.pa_name && d.pa_name.toLowerCase().includes(q))
+      );
+      renderTable(filtered);
+    });
+
+    document.getElementById('patForm').addEventListener('submit', async e => {
+      e.preventDefault(); 
+      const f = e.target; 
+      const body = { pa_name: f.pa_name.value, pa_phno: f.pa_phno.value, h_address: f.h_address.value }; 
+      const resp = await fetch('/patients/register', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}); 
+      if(resp.ok) { f.reset(); load(); }
+      else { alert("Registration failed. Please check permissions (User Login required)."); }
+    });
+
+    document.addEventListener('DOMContentLoaded', load);
+  </script>
+</body>
+</html>

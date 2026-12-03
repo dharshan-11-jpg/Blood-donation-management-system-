@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Appointments - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); }
+
+    .page-header { margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; }
+
+    .table-container {
+      background: rgba(15, 23, 42, 0.6);
+      backdrop-filter: blur(15px);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 20px;
+      overflow: hidden;
+      padding: 20px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: rgba(255,255,255,0.03);
+      color: #94a3b8;
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+      padding: 14px 16px;
+      text-align: left;
+      border-bottom: 2px solid rgba(255,255,255,0.05);
+    }
+    td { padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.03); color: #e2e8f0; vertical-align: middle; }
+    tr:hover { background: rgba(255,255,255,0.02); }
+
+    /* Status badges */
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 30px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .badge-pending   { background: rgba(251,191,36,0.15);  color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+    .badge-approved  { background: rgba(52,211,153,0.15);  color: #34d399; border: 1px solid rgba(52,211,153,0.3); }
+    .badge-rejected  { background: rgba(239,68,68,0.15);   color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-cancelled { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+
+    /* Admin action buttons */
+    .action-btn {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+    .btn-approve  { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.4); }
+    .btn-approve:hover { background: #34d399; color: #000; }
+    .btn-reject   { background: rgba(239,68,68,0.1);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .btn-reject:hover  { background: #ef4444; color: #fff; }
+    .btn-receipt  { background: rgba(56,189,248,0.1); color: #38bdf8; border: 1px solid rgba(56,189,248,0.3); }
+    .btn-receipt:hover { background: #38bdf8; color: #000; }
+    .btn-report   { background: rgba(167,139,250,0.1); color: #a78bfa; border: 1px solid rgba(167,139,250,0.3); }
+    .btn-report:hover  { background: #a78bfa; color: #000; }
+
+    .actions-cell { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .search-bar {
+      width: 100%;
+      padding: 12px 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(0,0,0,0.3);
+      color: white;
+      margin-bottom: 20px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.95rem;
+    }
+    .search-bar:focus { outline: none; border-color: #ff6b6b; }
+
+    .empty-state { text-align: center; color: #94a3b8; padding: 50px 20px; }
+    .empty-state .icon { font-size: 3rem; margin-bottom: 15px; }
+
+    .info-banner {
+      padding: 14px 20px;
+      border-radius: 12px;
+      background: rgba(56,189,248,0.05);
+      border: 1px solid rgba(56,189,248,0.15);
+      color: #94a3b8;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+    }
+    .info-banner strong { color: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <button class="btn-secondary" onclick="history.back()" style="border-radius:20px; padding:8px 20px;">← Back</button>
+  </div>
+
+  <div class="main-container" style="display:block; padding: 40px 5%;">
+    <div class="page-header">
+      <div>
+        <h1 style="font-size:2rem; margin-bottom:6px;" id="pageTitle">Appointments</h1>
+        <p style="color:#94a3b8;" id="pageSubtitle">Loading…</p>
+      </div>
+      <div id="headerActions"></div>
+    </div>
+
+    <div class="info-banner" id="infoBanner" style="display:none;"></div>
+
+    <div class="table-container">
+      <input type="text" id="apptSearch" class="search-bar" placeholder="🔍 Search by name, status or date…">
+      <div id="apptContainer">
+        <div class="empty-state"><div class="icon">⏳</div><p>Loading appointments…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let isAdmin = false;
+    let allData = [];
+
+    /* ─── Helpers ─── */
+    function badgeClass(status) {
+      const s = (status || '').toLowerCase();
+      if (s === 'approved')  return 'badge-approved';
+      if (s === 'rejected')  return 'badge-rejected';
+      if (s === 'cancelled') return 'badge-cancelled';
+      return 'badge-pending';
+    }
+    function fmtDate(d) {
+      if (!d) return '—';
+      return new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
+    }
+
+    /* ─── Auth ─── */
+    async function authCheck() {
+      const res = await fetch('/auth/me');
+      const d   = await res.json();
+      if (!d.user) { location.href = '/login.html'; return; }
+      isAdmin = d.user.role === 'admin';
+
+      if (isAdmin) {
+        document.getElementById('pageTitle').innerText    = 'Appointment Management';
+        document.getElementById('pageSubtitle').innerText = 'Admin view — approve, reject and manage all donor appointments.';
+        document.getElementById('headerActions').innerHTML =
+          `<a href="/calendar.html" class="btn-primary" style="text-decoration:none; padding:10px 22px; border-radius:12px;">+ New Appointment</a>`;
+        const banner = document.getElementById('infoBanner');
+        banner.style.display = 'block';
+        banner.innerHTML = '<strong>Admin Mode:</strong> Only you can approve or reject appointments. Users can only view their own status.';
+      } else {
+        document.getElementById('pageTitle').innerText    = 'My Appointments';
+        document.getElementById('pageSubtitle').innerText = 'View the status of your donation appointments. Approval is done by an admin.';
+        document.getElementById('headerActions').innerHTML =
+          `<a href="/calendar.html" class="btn-primary" style="text-decoration:none; padding:10px 22px; border-radius:12px;">Book New Slot</a>`;
+      }
+    }
+
+    /* ─── Load & Render ─── */
+    async function loadAppts() {
+      const res  = await fetch('/appointments');
+      allData    = await res.json();
+      renderTable();
+    }
+
+    function renderTable() {
+      const q  = document.getElementById('apptSearch').value.toLowerCase();
+      const el = document.getElementById('apptContainer');
+
+      const filtered = allData.filter(a =>
+        (a.donor_name || '').toLowerCase().includes(q) ||
+        (a.status     || '').toLowerCase().includes(q) ||
+        (String(a.appt_id)).includes(q) ||
+        (a.appt_date_time || '').includes(q)
+      );
+
+      if (!filtered.length) {
+        el.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>No appointments found.</p></div>`;
+        return;
+      }
+
+      // Table columns differ for admin vs user
+      let html = `<table><thead><tr>
+        <th>#ID</th>
+        ${isAdmin ? '<th>Donor</th>' : ''}
+        <th>Date &amp; Time</th>
+        <th>Status</th>
+        ${isAdmin ? '<th>Actions</th>' : '<th>Details</th>'}
+      </tr></thead><tbody>`;
+
+      filtered.forEach(a => {
+        const status  = a.status || 'Pending';
+        const bClass  = badgeClass(status);
+        const isPending = status === 'Pending';
+        const isApproved = status === 'Approved';
+
+        html += `<tr>
+          <td style="color:#94a3b8; font-size:0.85rem;">#${a.appt_id}</td>
+          ${isAdmin ? `<td><strong>${a.donor_name || '—'}</strong><br><span style="color:#64748b; font-size:0.8rem;">ID: ${a.donor_id}</span></td>` : ''}
+          <td>${fmtDate(a.appt_date_time)}</td>
+          <td><span class="badge ${bClass}">${status}</span></td>`;
+
+        if (isAdmin) {
+          // Admin: approve / reject buttons + links to receipt / health report
+          html += `<td><div class="actions-cell">`;
+          if (isPending) {
+            html += `
+              <button class="action-btn btn-approve" onclick="changeStatus(${a.appt_id}, 'approve')">✓ Approve</button>
+              <button class="action-btn btn-reject"  onclick="changeStatus(${a.appt_id}, 'reject')">✗ Reject</button>`;
+          }
+          if (isApproved) {
+            html += `
+              <a class="action-btn btn-receipt" href="/appointments/${a.appt_id}/receipt/html" target="_blank">🧾 Receipt</a>
+              <a class="action-btn btn-report"  href="/appointments/${a.appt_id}/health-report/html" target="_blank">🔬 Report</a>`;
+          }
+          if (!isPending && !isApproved) {
+            html += `<span style="color:#64748b; font-size:0.82rem;">No actions available</span>`;
+          }
+          html += `</div></td>`;
+        } else {
+          // User: read-only — show note about approved ones
+          if (isApproved) {
+            html += `<td style="font-size:0.85rem; color:#34d399;">✓ Report &amp; receipt available on your dashboard</td>`;
+          } else if (isPending) {
+            html += `<td style="font-size:0.85rem; color:#94a3b8;">Waiting for admin review</td>`;
+          } else {
+            html += `<td style="font-size:0.85rem; color:#94a3b8;">—</td>`;
+          }
+        }
+
+        html += `</tr>`;
+      });
+
+      html += '</tbody></table>';
+      el.innerHTML = html;
+    }
+
+    /* ─── Admin: change status ─── */
+    async function changeStatus(id, action) {
+      if (!isAdmin) return;
+      const label = action === 'approve' ? 'Approve' : 'Reject';
+      if (!confirm(`${label} appointment #${id}?`)) return;
+
+      const endpoint = action === 'approve' ? 'approve' : 'reject';
+      const res = await fetch(`/appointments/${id}/${endpoint}`, { method: 'POST' });
+      if (res.ok) {
+        loadAppts(); // Refresh table
+      } else {
+        const err = await res.json();
+        alert('Error: ' + (err.error || 'Unknown'));
+      }
+    }
+
+    /* ─── Init ─── */
+    document.getElementById('apptSearch').addEventListener('input', renderTable);
+    document.addEventListener('DOMContentLoaded', async () => {
+      await authCheck();
+      await loadAppts();
+    });
+  </script>
+</body>
+</html>

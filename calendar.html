@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Donation Calendar - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link href="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+  <style>
+    body { background: radial-gradient(circle at top right, #1a2a4c, #050a15); min-height: 100vh; color: #e2e8f0; font-family: 'Outfit', sans-serif; }
+    .main-container { max-width: 1400px; margin: 0 auto; padding: 40px 20px; }
+    .form-glass { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(15px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 24px; padding: 30px; margin-bottom: 30px; }
+    #calendar { background: rgba(255,255,255,0.02); border-radius: 20px; padding: 20px; border: 1px solid rgba(255,255,255,0.05); flex: 2; min-width: 550px; }
+    .fc-toolbar-title { font-weight: 800; color: #fff; }
+    .fc-button-primary { background: #ff6b6b !important; border: none !important; border-radius: 8px !important; }
+    .fc-daygrid-day:hover { background: rgba(255,107,107,0.05); cursor: pointer; }
+    .fc-event { border: none !important; padding: 3px 8px; border-radius: 4px; font-weight: 600; font-size: 0.8rem; }
+    .status-badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+    .Pending { background: #fbbf24; color: #000; }
+    .Approved { background: #34d399; color: #000; }
+    .Cancelled { background: #ef4444; color: #fff; }
+    input, select, textarea { width: 100%; padding: 12px; border-radius: 12px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; margin-bottom: 0; font-family: inherit; box-sizing: border-box; }
+    input:focus, select:focus, textarea:focus { border-color: #ff6b6b; outline: none; }
+    .step-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.12em; color: #ff6b6b; font-weight: 700; margin-bottom: 6px; display: block; }
+    .modal-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); backdrop-filter:blur(10px); display:none; justify-content:center; align-items:center; z-index:1000; }
+    .modal-content { background:#1e293b; padding:40px; border-radius:32px; border:1px solid rgba(255,255,255,0.1); max-width:500px; width:90%; position:relative; }
+    .close-btn { position:absolute; top:20px; right:20px; background:none; border:none; color:#94a3b8; font-size:1.5rem; cursor:pointer; }
+    .note-box { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; padding: 14px 18px; font-size: 0.85rem; color: #94a3b8; }
+    .card-appear { animation: cardAppear 0.5s cubic-bezier(0.4,0,0.2,1) forwards; }
+    @keyframes cardAppear { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-1 { display: grid; grid-template-columns: 1fr; }
+  </style>
+</head>
+<body>
+  <div class="topbar" style="position:static; padding: 20px 5%; background: rgba(0,0,0,0.2);">
+    <div class="logo" style="cursor:pointer" onclick="location.href='/user-dashboard.html'">🩸 Blood<span style="color:#ff6b6b;">Flow</span></div>
+    <div><button class="btn-secondary" onclick="location.href='/user-dashboard.html'" style="border-radius:20px; padding:8px 20px;">← Dashboard</button></div>
+  </div>
+
+  <div class="main-container">
+    <div style="margin-bottom:30px;">
+      <h1 style="font-size:2.5rem; font-weight:800; margin-bottom:8px;">Donation Scheduler</h1>
+      <p style="color:#94a3b8;">Register as a donor, then pick your donation date on the calendar.</p>
+    </div>
+
+    <div style="display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start;">
+
+      <!-- ===== LEFT SIDEBAR ===== -->
+      <div id="bookingSidebar" style="flex:1; min-width:320px; max-width:420px;">
+        <div class="form-glass card-appear" id="bookingPanel">
+
+          <!-- STEP 1: REGISTRATION (shown when user is NOT yet a donor) -->
+          <div id="registrationPrompt">
+            <span class="step-label">Step 1 of 2</span>
+            <h3 style="margin:0 0 6px;">Donor Registration</h3>
+            <p style="color:#94a3b8; font-size:0.88rem; margin-bottom:22px;">Fill in your details to register. After this, you can pick a date on the calendar.</p>
+
+            <form id="inlineDonorRegForm" style="display:flex; flex-direction:column; gap:14px;">
+              <div>
+                <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Full Legal Name</label>
+                <input name="donor_name" placeholder="As per ID" required>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Phone Number</label>
+                  <input name="do_phno" placeholder="+1234567890">
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Date of Birth</label>
+                  <input name="do_dob" type="date" required style="color-scheme:dark;">
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Gender</label>
+                  <select name="gender" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Blood Group</label>
+                  <select name="ic" required>
+                    <option value="" disabled selected>Select</option>
+                    <option value="O+">O+</option><option value="O-">O-</option>
+                    <option value="A+">A+</option><option value="A-">A-</option>
+                    <option value="B+">B+</option><option value="B-">B-</option>
+                    <option value="AB+">AB+</option><option value="AB-">AB-</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Weight (kg)</label>
+                  <input name="weight" type="number" step="0.1" placeholder="e.g. 70">
+                </div>
+                <div>
+                  <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Blood Pressure</label>
+                  <input name="bp" placeholder="e.g. 120/80">
+                </div>
+              </div>
+
+              <div>
+                <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Home Address</label>
+                <textarea name="do_add" rows="2" placeholder="Street, City, Zip"></textarea>
+              </div>
+
+              <button class="btn-primary" type="submit" style="padding:14px; border-radius:12px; margin-top:4px;">
+                Register &amp; Continue to Step 2 →
+              </button>
+            </form>
+          </div>
+
+          <!-- STEP 2: BOOK SLOT (shown after registration OR if user is already a donor) -->
+          <div id="bookingContent" style="display:none;">
+            <span class="step-label">Step 2 of 2</span>
+            <h3 style="margin:0 0 6px;">Choose Your Slot</h3>
+            <p style="color:#94a3b8; font-size:0.88rem; margin-bottom:20px;">Click a date on the calendar or enter a date and time below.</p>
+
+            <div id="donorIdentityDisplay" style="padding:14px; border-radius:14px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25); margin-bottom:20px;">
+              <strong style="color:#34d399; display:block;">✓ Registered as: <span id="donorDisplayName">—</span></strong>
+            </div>
+
+            <form id="bookForm" style="display:flex; flex-direction:column; gap:14px;">
+              <div>
+                <label style="display:block; font-size:0.82rem; color:#94a3b8; margin-bottom:6px;">Appointment Date &amp; Time</label>
+                <input name="appt_date_time" id="apptDateTime" type="datetime-local" style="color-scheme:dark;" required>
+              </div>
+              <button class="btn-primary" type="submit" style="width:100%; padding:14px; border-radius:12px;">
+                Request Appointment
+              </button>
+            </form>
+          </div>
+
+          <div class="note-box" style="margin-top:20px;">
+            All requests go to Admin for approval. Your lab report will appear once approved.
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="form-glass card-appear" style="animation-delay:0.1s; padding:20px;">
+          <h4 style="color:#94a3b8; margin:0 0 12px;">Legend</h4>
+          <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;"><div style="width:12px; height:12px; background:#fbbf24; border-radius:3px; flex-shrink:0;"></div> Pending Review</div>
+          <div style="display:flex; align-items:center; gap:10px;"><div style="width:12px; height:12px; background:#34d399; border-radius:3px; flex-shrink:0;"></div> Approved</div>
+        </div>
+      </div>
+
+      <!-- ===== CALENDAR ===== -->
+      <div id="calendar"></div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div id="modalOverlay" class="modal-overlay" onclick="closeModal()">
+    <div class="modal-content" onclick="event.stopPropagation()">
+      <button class="close-btn" onclick="closeModal()">&times;</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@5.11.3/main.min.js"></script>
+  <script>
+    let calendar;
+    let isAdmin = false;
+    let sessionUserGlobal = null;
+
+    function openModal(html) {
+      document.getElementById('modalBody').innerHTML = html;
+      document.getElementById('modalOverlay').style.display = 'flex';
+    }
+    function closeModal() {
+      document.getElementById('modalOverlay').style.display = 'none';
+    }
+
+    /* ---- AUTH ---- */
+    async function fetchSession() {
+      const res = await fetch('/auth/me');
+      const data = await res.json();
+      if (!data.user) { location.href = '/login.html'; return; }
+      isAdmin = data.user.role === 'admin';
+      sessionUserGlobal = data.user;
+      if (isAdmin) document.getElementById('bookingPanel').style.display = 'none';
+    }
+
+    /* ---- Show Step 1 or Step 2 based on donor status ---- */
+    function updateBookingUI() {
+      const regPrompt    = document.getElementById('registrationPrompt');
+      const bookContent  = document.getElementById('bookingContent');
+
+      if (!sessionUserGlobal) return;
+
+      if (sessionUserGlobal.donor_id) {
+        // Already a donor → jump straight to Step 2
+        regPrompt.style.display   = 'none';
+        bookContent.style.display = 'block';
+        document.getElementById('donorDisplayName').innerText =
+          sessionUserGlobal.name || sessionUserGlobal.username || 'You';
+      } else if (!isAdmin) {
+        // Not yet a donor → show Step 1
+        regPrompt.style.display   = 'block';
+        bookContent.style.display = 'none';
+      }
+    }
+
+    /* ---- CALENDAR ---- */
+    function initCalendar() {
+      const calendarEl = document.getElementById('calendar');
+      calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek' },
+        events: '/appointments?format=calendar',
+        eventDidMount(info) {
+          const status = info.event.extendedProps.status || 'Pending';
+          info.el.classList.add(status);
+        },
+        dateClick(info) {
+          // Fill in date on whichever step is visible
+          const dateVal = info.dateStr + 'T10:00';
+          if (sessionUserGlobal && (sessionUserGlobal.donor_id || isAdmin)) {
+            document.getElementById('apptDateTime').value = dateVal;
+          }
+          // Always scroll to the sidebar
+          window.scrollTo({ top: document.getElementById('bookingPanel').offsetTop - 20, behavior: 'smooth' });
+        },
+        eventClick(info) {
+          const props = info.event.extendedProps;
+          if (isAdmin) {
+            location.href = '/appointments.html';
+          } else {
+            openModal(`
+              <h3>Appointment</h3>
+              <p><strong>Status:</strong> <span class="status-badge ${props.status}">${props.status}</span></p>
+              <p><strong>Date:</strong> ${info.event.start ? info.event.start.toLocaleString() : '—'}</p>
+              <div class="note-box" style="margin-top:15px;">Once approved, your health report and receipt appear on your dashboard.</div>
+            `);
+          }
+        }
+      });
+      calendar.render();
+    }
+
+    /* ---- STEP 1: Register as donor ---- */
+    document.getElementById('inlineDonorRegForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.innerText = 'Registering…';
+      btn.disabled = true;
+
+      const payload = Object.fromEntries(new FormData(e.target).entries());
+
+      try {
+        const res  = await fetch('/donors/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (data.donor_id) {
+          sessionUserGlobal.donor_id = data.donor_id;
+          sessionUserGlobal.name     = payload.donor_name;
+          updateBookingUI(); // Transition to Step 2
+        } else {
+          alert(data.error || 'Registration failed. Please try again.');
+          btn.innerText = 'Register & Continue to Step 2 →';
+          btn.disabled = false;
+        }
+      } catch (_) {
+        alert('Server error. Please try again.');
+        btn.innerText = 'Register & Continue to Step 2 →';
+        btn.disabled = false;
+      }
+    };
+
+    /* ---- STEP 2: Book appointment ---- */
+    document.getElementById('bookForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.innerText = 'Booking…';
+      btn.disabled = true;
+
+      try {
+        const res = await fetch('/appointments', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            donor_id: sessionUserGlobal.donor_id,
+            appt_date_time: e.target.appt_date_time.value
+          })
+        });
+
+        if (res.ok) {
+          alert('Appointment requested! Waiting for Admin approval.');
+          e.target.reset();
+          calendar.refetchEvents();
+        } else {
+          const err = await res.json();
+          alert('Booking failed: ' + (err.error || 'Unknown error'));
+        }
+      } catch (_) {
+        alert('Server error. Please try again.');
+      }
+
+      btn.innerText = 'Request Appointment';
+      btn.disabled = false;
+    });
+
+    /* ---- Init ---- */
+    document.addEventListener('DOMContentLoaded', async () => {
+      await fetchSession();
+      updateBookingUI();
+      initCalendar();
+    });
+  </script>
+</body>
+</html>

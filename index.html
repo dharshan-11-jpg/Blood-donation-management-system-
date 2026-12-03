@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BloodFlow - End-to-End Blood Donation System</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@400;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="page">
+    <div class="topbar">
+      <div class="logo">BloodFlow</div>
+      <div class="nav" id="sessionNav">
+        <a href="#public-dashboard">Public dashboard</a>
+        <a href="#search">Search donors</a>
+        <a href="#bloodbanks">Blood banks</a>
+        <a href="#faq">FAQs</a>
+        <a href="/login.html">Login</a>
+        <a href="/register.html">Register</a>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel hero-copy">
+        <div class="eyebrow">AI-powered blood donation</div>
+        <h1>Smart donor matching, live stock alerts, and emergency readiness.</h1>
+        <p class="lead">
+          BloodFlow now combines public donor search, hospital inventory visibility and secure role-based access
+          in one polished experience. The platform is designed to let donors, receivers and admins move faster.
+        </p>
+        <div class="hero-actions">
+          <a class="primary" href="#search">Search donors</a>
+          <a class="secondary" href="/login.html">Request blood</a>
+        </div>
+        <div class="hero-grid">
+          <div class="hero-card">
+            <strong>AI donor match</strong>
+            <span>Search the donor pool by blood group, location and compatibility with one click.</span>
+          </div>
+          <div class="hero-card">
+            <strong>Smart alerts</strong>
+            <span>Live stock visibility and emergency request signals help hospitals stay prepared.</span>
+          </div>
+          <div class="hero-card">
+            <strong>Admin control</strong>
+            <span>Approve requests, manage inventory, and monitor critical cases from one dashboard.</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel hero-side">
+        <div>
+          <div class="eyebrow">Emergency support</div>
+          <h2 style="margin:0; font-size:2.1rem; line-height:1.02;">Need urgent blood now?</h2>
+          <p class="lead" style="max-width:none;">The emergency request flow broadcasts urgent cases to compatible donors and helps blood banks react faster.</p>
+          <div class="helpline">
+            <div>
+              <div class="muted">Emergency helpline</div>
+              <b>104</b>
+            </div>
+            <span class="badge">24x7 Support</span>
+          </div>
+          <div class="stats-grid" id="heroStats"></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel section" id="about">
+      <div class="section-title">
+        <h2>About blood donation</h2>
+        <p>Why it matters and who can help.</p>
+      </div>
+      <div class="cards-grid">
+        <div class="info-card">
+          <strong>Why donate?</strong>
+          <span>One donation can support emergency surgery, trauma response, maternity care, cancer treatment, and chronic transfusion cases.</span>
+        </div>
+        <div class="info-card">
+          <strong>Eligibility basics</strong>
+          <span>Most donors should be 18+, healthy, above the minimum weight requirement, and respect the 90-day donation gap.</span>
+        </div>
+        <div class="info-card">
+          <strong>Benefits</strong>
+          <span>Donation helps patients, supports hospitals, strengthens community response, and encourages regular health awareness.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section" id="public-dashboard">
+      <div class="section-title">
+        <h2>Public dashboard</h2>
+        <p>Live high-level counts without login.</p>
+      </div>
+      <div class="stats-grid" id="publicStats"></div>
+    </section>
+
+    <section class="panel section" id="search">
+      <div class="section-title">
+        <h2>Public donor search</h2>
+        <p>Search available donors by blood group and location.</p>
+      </div>
+      <div class="field-row">
+        <select id="searchBlood">
+          <option value="">All blood groups</option>
+          <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+          <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+        </select>
+        <input id="searchLocation" placeholder="Enter city or area" />
+        <input id="searchKeyword" placeholder="Optional keyword" />
+        <button class="primary" type="button" id="searchBtn">Search</button>
+      </div>
+      <div class="results" id="searchResults"></div>
+    </section>
+
+    <section class="panel section" id="bloodbanks">
+      <div class="section-title">
+        <h2>Blood banks and camps</h2>
+        <p>Public visibility of available institutions and drives.</p>
+      </div>
+      <div class="split-grid">
+        <div>
+          <h3 style="margin-top:0;">Blood bank list</h3>
+          <div class="list-wrap" id="bloodBankList"></div>
+        </div>
+        <div>
+          <h3 style="margin-top:0;">Donation camps</h3>
+          <div class="list-wrap" id="campList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section" id="faq">
+      <div class="section-title">
+        <h2>FAQs</h2>
+        <p>Quick answers for donors and receivers.</p>
+      </div>
+      <div class="cards-grid">
+        <div class="faq-card">
+          <strong>How often can I donate?</strong>
+          <span>The system follows a 90-day gap rule for whole blood donations before the next eligible donation.</span>
+        </div>
+        <div class="faq-card">
+          <strong>Can receivers search donors?</strong>
+          <span>Yes. Receivers can search compatible donors, create requests, and use emergency broadcast flows.</span>
+        </div>
+        <div class="faq-card">
+          <strong>Are emergencies prioritized?</strong>
+          <span>Yes. Emergency requests are flagged separately and surfaced in public/admin dashboards for faster action.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel section" id="contact">
+      <div class="section-title">
+        <h2>Contact and awareness support</h2>
+        <p>Send questions, partnership requests, or emergency guidance needs.</p>
+      </div>
+      <div class="split-grid">
+        <div class="list-card">
+          <strong>Support contacts</strong>
+          <span>Emergency helpline: 104<br>Coordinator email: support@bloodflow.test<br>Volunteer desk: +91 90000 55555</span>
+        </div>
+        <div>
+          <form class="contact-form" id="contactForm">
+            <div class="two">
+              <input name="name" placeholder="Your name" required />
+              <input name="email" type="email" placeholder="Email address" required />
+            </div>
+            <div class="two">
+              <input name="phone" placeholder="Phone number" />
+              <input name="subject" placeholder="Subject" />
+            </div>
+            <textarea name="message" placeholder="Write your message" required></textarea>
+            <button class="primary" type="submit">Send message</button>
+            <div class="toast" id="contactToast"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const heroStats = document.getElementById('heroStats');
+    const publicStats = document.getElementById('publicStats');
+    const searchResults = document.getElementById('searchResults');
+    const bloodBankList = document.getElementById('bloodBankList');
+    const campList = document.getElementById('campList');
+    const contactToast = document.getElementById('contactToast');
+
+    function statCard(label, value) {
+      return `<div class="stat-card"><strong>${label}</strong><span>Live system count</span><b>${value}</b></div>`;
+    }
+
+    function renderDonors(rows) {
+      if (!rows.length) {
+        searchResults.innerHTML = '<div class="search-card"><strong>No donors found</strong><span>Try a nearby location or another compatible blood group.</span></div>';
+        return;
+      }
+      searchResults.innerHTML = rows.map((row) => `
+        <div class="search-card">
+          <strong>${row.donor_name}</strong>
+          <span>${row.blood_group} • ${row.location_text || 'Location not shared'}<br>${row.verified_status || 'Pending verification'} • ${row.available_status || 'Available'}</span>
+        </div>
+      `).join('');
+    }
+
+    async function loadOverview() {
+      const response = await fetch('/public/overview');
+      const data = await response.json();
+      heroStats.innerHTML = [
+        statCard('Total donors', data.counts.totalDonors || 0),
+        statCard('Total donations', data.counts.totalDonations || 0),
+        statCard('Emergency requests', data.counts.activeEmergencyRequests || 0),
+        statCard('Blood banks', data.counts.bloodBanks || 0)
+      ].join('');
+      publicStats.innerHTML = [
+        statCard('Registered donors', data.counts.totalDonors || 0),
+        statCard('Total donations', data.counts.totalDonations || 0),
+        statCard('Active requests', data.counts.activeRequests || 0),
+        statCard('Donation camps', data.counts.camps || 0)
+      ].join('');
+    }
+
+    async function runSearch() {
+      const params = new URLSearchParams();
+      if (searchBlood.value) params.set('blood_group', searchBlood.value);
+      if (searchLocation.value) params.set('location', searchLocation.value);
+      const response = await fetch(`/public/donors/search?${params.toString()}`);
+      let rows = await response.json();
+      const keyword = searchKeyword.value.trim().toLowerCase();
+      if (keyword) {
+        rows = rows.filter((row) =>
+          String(row.donor_name || '').toLowerCase().includes(keyword) ||
+          String(row.location_text || '').toLowerCase().includes(keyword)
+        );
+      }
+      renderDonors(rows);
+    }
+
+    async function loadBanksAndCamps() {
+      const [banksResponse, campsResponse] = await Promise.all([
+        fetch('/public/blood-banks'),
+        fetch('/public/camps')
+      ]);
+      const banks = await banksResponse.json();
+      const camps = await campsResponse.json();
+
+      bloodBankList.innerHTML = banks.length ? banks.map((bank) => `
+        <div class="list-card">
+          <strong>${bank.name}</strong>
+          <span>${bank.address || 'Address not set'}<br>${bank.city || 'Unknown city'} • ${bank.phone || 'No phone'}<br>Inventory: ${(bank.inventory || []).map((item) => `${item.blood_type} ${item.units_available}`).join(', ') || 'No stock data'}</span>
+        </div>
+      `).join('') : '<div class="list-card"><strong>No blood banks</strong><span>Admin can add blood banks from the management module.</span></div>';
+
+      campList.innerHTML = camps.length ? camps.map((camp) => `
+        <div class="list-card">
+          <strong>${camp.name}</strong>
+          <span>${camp.location || 'Location pending'}<br>${camp.camp_date || 'Date pending'} • ${camp.status || 'Scheduled'}<br>Participants: ${camp.participants || 0} • Units collected: ${camp.units_collected || 0}</span>
+        </div>
+      `).join('') : '<div class="list-card"><strong>No camps scheduled</strong><span>Upcoming donation camps will appear here.</span></div>';
+    }
+
+    async function initSession() {
+      try {
+        const response = await fetch('/auth/session');
+        const session = await response.json();
+        if (!session.authenticated) return;
+        document.getElementById('sessionNav').innerHTML = `
+          <a href="#public-dashboard">Public dashboard</a>
+          <a href="#search">Search donors</a>
+          <a href="#bloodbanks">Blood banks</a>
+          <a href="#faq">FAQs</a>
+          <a href="${session.dashboard}">Go to dashboard</a>
+          <button type="button" id="logoutBtn">Logout</button>
+        `;
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+          await fetch('/auth/logout', { method: 'POST' });
+          location.reload();
+        });
+      } catch (_) {}
+    }
+
+    document.getElementById('searchBtn').addEventListener('click', runSearch);
+    document.getElementById('contactForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      contactToast.textContent = 'Sending...';
+      const form = event.currentTarget;
+      const response = await fetch('/public/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.value,
+          email: form.email.value,
+          phone: form.phone.value,
+          subject: form.subject.value,
+          message: form.message.value
+        })
+      });
+      contactToast.textContent = response.ok ? 'Message sent successfully.' : 'Could not send message.';
+      if (response.ok) form.reset();
+    });
+
+    loadOverview();
+    loadBanksAndCamps();
+    runSearch();
+    initSession();
+  </script>
+</body>
+</html>

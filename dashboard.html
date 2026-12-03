@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Router - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="box">
+    <h1>Routing your session...</h1>
+    <p id="status">Checking your authenticated role and dashboard access.</p>
+  </div>
+  <script>
+    async function route() {
+      try {
+        const response = await fetch('/auth/session');
+        const session = await response.json();
+        if (!session.authenticated) {
+          location.href = '/login.html';
+          return;
+        }
+        location.href = session.dashboard || '/login.html';
+      } catch (error) {
+        document.getElementById('status').textContent = 'Could not verify session. Redirecting to login.';
+        setTimeout(() => {
+          location.href = '/login.html';
+        }, 900);
+      }
+    }
+
+    route();
+  </script>
+</body>
+</html>

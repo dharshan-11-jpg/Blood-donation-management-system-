@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Profile Hub - BloodFlow</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: "Sora", sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top right, rgba(248, 113, 113, 0.16), transparent 26%),
+        radial-gradient(circle at bottom left, rgba(14, 116, 144, 0.18), transparent 28%),
+        linear-gradient(135deg, #08111f, #111827 52%, #171717);
+    }
+    .shell {
+      padding: 32px 5%;
+    }
+    .hero {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 22px;
+      margin-top: 24px;
+    }
+    .panel {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+      backdrop-filter: blur(14px);
+    }
+    .hero-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -40px -40px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(56,189,248,0.24), transparent 65%);
+      pointer-events: none;
+    }
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: #94a3b8;
+      font-size: 0.76rem;
+      margin-bottom: 12px;
+    }
+    .hero-title {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.6rem);
+      line-height: 0.96;
+      max-width: 11ch;
+    }
+    .hero-copy {
+      color: #cbd5e1;
+      line-height: 1.7;
+      max-width: 50ch;
+      margin-top: 16px;
+    }
+    .chip-row, .stats-grid, .dual-grid, .triple-grid {
+      display: grid;
+      gap: 16px;
+    }
+    .chip-row {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 24px;
+    }
+    .chip {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .chip strong {
+      display: block;
+      font-size: 1.6rem;
+      margin-bottom: 8px;
+    }
+    .chip span {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+    .quick-actions {
+      display: grid;
+      gap: 12px;
+    }
+    .quick-actions a,
+    .quick-actions button,
+    .form button {
+      border: none;
+      width: 100%;
+      text-decoration: none;
+      display: block;
+      text-align: center;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #dc2626, #f97316);
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-actions a.secondary,
+    .quick-actions button.secondary,
+    .form button.secondary {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: #e2e8f0;
+    }
+    .stats-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 22px;
+    }
+    .metric {
+      padding: 20px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .metric strong {
+      display: block;
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+    .metric span {
+      color: #94a3b8;
+      font-size: 0.9rem;
+    }
+    .dual-grid {
+      grid-template-columns: 1fr 1fr;
+      margin-top: 22px;
+    }
+    .triple-grid {
+      grid-template-columns: 1.2fr 1fr 1fr;
+      margin-top: 22px;
+    }
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .section-title h2,
+    .section-title h3 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .muted {
+      color: #94a3b8;
+      line-height: 1.6;
+    }
+    .list {
+      display: grid;
+      gap: 12px;
+    }
+    .list-item {
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .list-item strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+    .list-item span {
+      color: #cbd5e1;
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background: rgba(56,189,248,0.12);
+      color: #7dd3fc;
+      border: 1px solid rgba(56,189,248,0.2);
+    }
+    .status-pill.warn {
+      background: rgba(251,191,36,0.12);
+      color: #fbbf24;
+      border-color: rgba(251,191,36,0.24);
+    }
+    .status-pill.good {
+      background: rgba(74,222,128,0.12);
+      color: #4ade80;
+      border-color: rgba(74,222,128,0.24);
+    }
+    .form {
+      display: grid;
+      gap: 12px;
+    }
+    .form input,
+    .form textarea {
+      width: 100%;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(2, 6, 23, 0.4);
+      color: #f8fafc;
+      border-radius: 16px;
+      padding: 14px 16px;
+      resize: vertical;
+    }
+    .form input:focus,
+    .form textarea:focus {
+      outline: none;
+      border-color: rgba(248,113,113,0.5);
+      box-shadow: 0 0 0 4px rgba(248,113,113,0.12);
+    }
+    .empty {
+      color: #94a3b8;
+      padding: 18px;
+      border-radius: 18px;
+      border: 1px dashed rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.02);
+    }
+    .tiny {
+      font-size: 0.84rem;
+      color: #94a3b8;
+    }
+    .toast {
+      margin-top: 14px;
+      min-height: 20px;
+      color: #fca5a5;
+      font-size: 0.92rem;
+    }
+    @media (max-width: 1080px) {
+      .hero, .dual-grid, .triple-grid, .stats-grid, .chip-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="topbar" style="position:static; padding:0; margin-bottom:20px; background:none;">
+      <div class="logo">BloodFlow</div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <a class="secondary" href="/" style="text-decoration:none; color:#e2e8f0;">Home</a>
+        <button class="btn-secondary" id="logoutBtn" type="button">Logout</button>
+      </div>
+    </div>
+
+    <section class="hero">
+      <div class="panel hero-card">
+        <div class="eyebrow">Personal dashboard</div>
+        <h1 class="hero-title" id="heroName">Profile hub</h1>
+        <p class="hero-copy" id="heroCopy">Loading your personal dashboard...</p>
+        <div class="chip-row" id="identityChips"></div>
+      </div>
+      <aside class="panel">
+        <div class="section-title">
+          <h2>Quick actions</h2>
+          <span class="status-pill" id="accountStatus">Checking...</span>
+        </div>
+        <div class="quick-actions">
+          <a href="/requests.html">Open request manager</a>
+          <a href="/appointments.html" class="secondary">Review appointments</a>
+          <a href="/feature-viewer.html?view=receipts" class="secondary">View approval receipts</a>
+          <a href="/feature-viewer.html?view=lab_report" class="secondary">Open health report</a>
+          <a href="/blood.html" class="secondary">View blood inventory</a>
+          <button class="secondary" id="refreshBtn" type="button">Refresh profile data</button>
+        </div>
+        <p class="muted" style="margin-top:18px;">
+          This page now combines account details, donor eligibility, appointment tracking, approval outputs,
+          patient requests, and health profile data from the database.
+        </p>
+      </aside>
+    </section>
+
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <section class="dual-grid">
+      <div class="panel">
+        <div class="section-title">
+          <h3>Registration progress</h3>
+          <span class="tiny">Complete both records for full platform access.</span>
+        </div>
+        <div class="list" id="registrationList"></div>
+      </div>
+      <div class="panel">
+        <div class="section-title">
+          <h3>Health profile</h3>
+          <span class="tiny" id="healthUpdated">No updates yet</span>
+        </div>
+        <form class="form" id="healthForm">
+          <textarea name="allergies" rows="3" placeholder="Allergies or blood donation precautions"></textarea>
+          <textarea name="med_history" rows="4" placeholder="Medical history or notes"></textarea>
+          <button type="submit">Save health profile</button>
+          <div class="toast" id="healthToast"></div>
+        </form>
+      </div>
+    </section>
+
+    <section class="dual-grid">
+      <div class="panel">
+        <div class="section-title">
+          <h3>Account settings</h3>
+          <span class="tiny" id="profileSavedState">DB-backed profile data</span>
+        </div>
+        <form class="form" id="accountForm">
+          <input name="name" placeholder="Full name" />
+          <input name="phone" placeholder="Phone number" />
+          <input name="age" type="number" placeholder="Age" />
+          <input name="gender" placeholder="Gender" />
+          <input name="blood_group" placeholder="Blood group" />
+          <input name="photo_url" placeholder="Profile photo URL" />
+          <input name="address" placeholder="Manual address / location" />
+          <input name="latitude" placeholder="Latitude (optional)" />
+          <input name="longitude" placeholder="Longitude (optional)" />
+          <select name="preferred_language">
+            <option value="en">English</option>
+            <option value="ta">Tamil</option>
+            <option value="hi">Hindi</option>
+          </select>
+          <select name="privacy_level">
+            <option value="standard">Standard privacy</option>
+            <option value="private">Private profile</option>
+            <option value="public">Public profile</option>
+          </select>
+          <button type="submit">Save account settings</button>
+          <div class="toast" id="accountToast"></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="section-title">
+          <h3>Verification and alerts</h3>
+          <span class="tiny" id="verificationState">Email verification pending</span>
+        </div>
+        <form class="form" id="verifyForm">
+          <input name="verification_code" placeholder="Enter verification code" />
+          <button type="button" class="secondary" id="requestCodeBtn">Generate verification code</button>
+          <button type="submit">Verify email</button>
+          <div class="toast" id="verifyToast"></div>
+        </form>
+        <div class="list" id="notificationList" style="margin-top:18px;"></div>
+      </div>
+    </section>
+
+    <section class="triple-grid">
+      <div class="panel">
+        <div class="section-title">
+          <h3>Onboarding forms</h3>
+          <span class="tiny">Create missing linked records</span>
+        </div>
+        <div class="list" id="formsArea"></div>
+      </div>
+      <div class="panel">
+        <div class="section-title">
+          <h3>Donation history</h3>
+          <span class="tiny" id="eligibilityBadge"></span>
+        </div>
+        <div class="list" id="donationList"></div>
+      </div>
+      <div class="panel">
+        <div class="section-title">
+          <h3>Request and appointment activity</h3>
+          <span class="tiny">Latest personal flow</span>
+        </div>
+        <div class="list" id="activityList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const heroName = document.getElementById('heroName');
+    const heroCopy = document.getElementById('heroCopy');
+    const identityChips = document.getElementById('identityChips');
+    const statsGrid = document.getElementById('statsGrid');
+    const registrationList = document.getElementById('registrationList');
+    const formsArea = document.getElementById('formsArea');
+    const donationList = document.getElementById('donationList');
+    const activityList = document.getElementById('activityList');
+    const healthForm = document.getElementById('healthForm');
+    const healthToast = document.getElementById('healthToast');
+    const healthUpdated = document.getElementById('healthUpdated');
+    const accountStatus = document.getElementById('accountStatus');
+    const eligibilityBadge = document.getElementById('eligibilityBadge');
+    const accountForm = document.getElementById('accountForm');
+    const accountToast = document.getElementById('accountToast');
+    const profileSavedState = document.getElementById('profileSavedState');
+    const verifyForm = document.getElementById('verifyForm');
+    const verifyToast = document.getElementById('verifyToast');
+    const verificationState = document.getElementById('verificationState');
+    const notificationList = document.getElementById('notificationList');
+
+    function formatDate(value) {
+      if (!value) return 'Not available';
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return value;
+      return date.toLocaleString();
+    }
+
+    function emptyCard(text) {
+      return `<div class="empty">${text}</div>`;
+    }
+
+    async function loadProfile() {
+      const response = await fetch('/auth/me');
+      const data = await response.json();
+      if (!data.user) {
+        location.href = '/login.html';
+        return;
+      }
+
+      const user = data.user;
+      const donorEligible = user.donor_id ? await fetch(`/donors/${user.donor_id}/eligibility`).then((r) => r.ok ? r.json() : null) : null;
+
+      heroName.textContent = user.name || user.username;
+      heroCopy.textContent = `Signed in as ${user.role}. Your account now shows donor details, patient links, requests, appointments, and health profile information from the database.`;
+      accountStatus.textContent = user.status || 'Active';
+      accountStatus.className = `status-pill ${(user.status || 'Active') === 'Active' ? 'good' : 'warn'}`;
+      eligibilityBadge.textContent = donorEligible ? (donorEligible.eligible ? 'Eligible to donate' : 'Eligibility blocked') : 'No donor record';
+      verificationState.textContent = user.email_verified ? 'Email verified' : 'Email not verified';
+
+      identityChips.innerHTML = [
+        `<div class="chip"><strong>${user.role}</strong><span>Current access role</span></div>`,
+        `<div class="chip"><strong>${user.donor_id || 'Pending'}</strong><span>Donor link</span></div>`,
+        `<div class="chip"><strong>${user.patient_id || 'Pending'}</strong><span>Patient link</span></div>`
+      ].join('');
+
+      statsGrid.innerHTML = [
+        { label: 'Donations logged', value: data.donations.length },
+        { label: 'Requests raised', value: data.requests.length },
+        { label: 'Appointments', value: data.appointments.length },
+        { label: 'Unread steps', value: Number(!user.donor_id) + Number(!user.patient_id) }
+      ].map((item) => `
+        <div class="metric">
+          <strong>${item.value}</strong>
+          <span>${item.label}</span>
+        </div>
+      `).join('');
+
+      registrationList.innerHTML = [
+        {
+          title: 'Account profile',
+          body: `${user.email || 'No email stored'}<br>${user.username}`,
+          status: 'Complete'
+        },
+        {
+          title: 'Donor registration',
+          body: user.donor_id ? `Linked to donor #${user.donor_id}` : 'Not linked yet. Add donor details below.',
+          status: user.donor_id ? 'Complete' : 'Pending'
+        },
+        {
+          title: 'Patient registration',
+          body: user.patient_id ? `Linked to patient #${user.patient_id}` : 'Not linked yet. Add patient details below.',
+          status: user.patient_id ? 'Complete' : 'Pending'
+        }
+      ].map((item) => `
+        <div class="list-item">
+          <strong>${item.title}</strong>
+          <span>${item.body}</span>
+          <div style="margin-top:10px;"><span class="status-pill ${item.status === 'Complete' ? 'good' : 'warn'}">${item.status}</span></div>
+        </div>
+      `).join('');
+
+      healthForm.allergies.value = data.healthProfile?.allergies || '';
+      healthForm.med_history.value = data.healthProfile?.med_history || '';
+      healthUpdated.textContent = data.healthProfile?.updated_at ? `Updated ${formatDate(data.healthProfile.updated_at)}` : 'No health profile saved';
+      profileSavedState.textContent = user.photo_url ? 'Profile photo linked' : 'Profile photo optional';
+
+      accountForm.name.value = user.name || '';
+      accountForm.phone.value = user.phone || '';
+      accountForm.age.value = user.age || '';
+      accountForm.gender.value = user.gender || '';
+      accountForm.blood_group.value = user.blood_group || '';
+      accountForm.photo_url.value = user.photo_url || '';
+      accountForm.address.value = data.location?.address || '';
+      accountForm.latitude.value = data.location?.latitude || '';
+      accountForm.longitude.value = data.location?.longitude || '';
+      accountForm.preferred_language.value = user.preferred_language || 'en';
+      accountForm.privacy_level.value = user.privacy_level || 'standard';
+
+      const [notificationsResponse, detailsResponse] = await Promise.all([
+        fetch('/notifications'),
+        fetch('/profile/details')
+      ]);
+      const notifications = notificationsResponse.ok ? await notificationsResponse.json() : [];
+      const details = detailsResponse.ok ? await detailsResponse.json() : null;
+      if (details && details.user) {
+        accountForm.name.value = details.user.name || accountForm.name.value;
+        accountForm.phone.value = details.user.phone || accountForm.phone.value;
+        accountForm.age.value = details.user.age || accountForm.age.value;
+        accountForm.gender.value = details.user.gender || accountForm.gender.value;
+        accountForm.blood_group.value = details.user.blood_group || accountForm.blood_group.value;
+        accountForm.photo_url.value = details.user.photo_url || accountForm.photo_url.value;
+        accountForm.preferred_language.value = details.user.preferred_language || accountForm.preferred_language.value;
+        accountForm.privacy_level.value = details.user.privacy_level || accountForm.privacy_level.value;
+        accountForm.address.value = details.location?.address || accountForm.address.value;
+        accountForm.latitude.value = details.location?.latitude || accountForm.latitude.value;
+        accountForm.longitude.value = details.location?.longitude || accountForm.longitude.value;
+      }
+      const storedVerificationCode = sessionStorage.getItem('verificationCode');
+      verifyForm.verification_code.value = storedVerificationCode || '';
+      notificationList.innerHTML = notifications.length
+        ? notifications.slice(0, 5).map((item) => `
+            <div class="list-item">
+              <strong>${item.title || 'Notification'}</strong>
+              <span>${item.message || 'No message'}<br>${formatDate(item.created_at)}</span>
+            </div>
+          `).join('')
+        : emptyCard('No notifications yet. Broadcasts, reminders, and request alerts will appear here.');
+
+      const postIntent = sessionStorage.getItem('postRegisterIntent');
+      const donorForm = !user.donor_id ? `
+        <form class="form" id="donorForm">
+          <input name="donor_name" placeholder="Full donor name" required />
+          <input name="do_phno" placeholder="Phone number" />
+          <input name="do_dob" type="date" />
+          <input name="gender" placeholder="Gender" />
+          <input name="do_add" placeholder="Address" />
+          <input name="weight" type="number" placeholder="Weight in kg" />
+          <button type="submit">Create donor profile</button>
+        </form>
+      ` : '';
+      const patientForm = !user.patient_id ? `
+        <form class="form" id="patientForm">
+          <input name="pa_name" placeholder="Patient full name" required />
+          <input name="pa_phno" placeholder="Phone number" />
+          <input name="h_address" placeholder="Hospital or emergency contact" />
+          <input name="pa_address" placeholder="Address" />
+          <button type="submit">Create patient profile</button>
+        </form>
+      ` : '';
+
+      formsArea.innerHTML = donorForm || patientForm
+        ? `${postIntent ? `<div class="list-item"><strong>Suggested next step</strong><span>Based on your registration choice, complete the ${postIntent} record first.</span></div>` : ''}${donorForm}${patientForm}`
+        : emptyCard('Both donor and patient records are already linked to this account.');
+
+      donationList.innerHTML = data.donations.length
+        ? data.donations.slice(0, 6).map((item) => `
+            <div class="list-item">
+              <strong>${item.blood_type || 'Unknown type'} donation</strong>
+              <span>Units: ${item.units_available ?? 'N/A'}<br>Donated: ${formatDate(item.donation_date)}<br>Expiry: ${formatDate(item.expiry_date)}</span>
+            </div>
+          `).join('')
+        : emptyCard('No blood donations have been logged for this account yet.');
+
+      const combined = [
+        ...data.requests.map((item) => ({
+          title: `Blood request #${item.request_id}`,
+          body: `${item.blood_type} for ${item.units_required} unit(s) - ${item.status}`,
+          date: item.requested_at
+        })),
+        ...data.appointments.map((item) => ({
+          title: `Appointment #${item.appt_id}`,
+          body: `${item.status} on ${formatDate(item.appt_date_time)}`,
+          date: item.appt_date_time
+        }))
+      ].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+      activityList.innerHTML = combined.length
+        ? combined.slice(0, 8).map((item) => `
+            <div class="list-item">
+              <strong>${item.title}</strong>
+              <span>${item.body}</span>
+            </div>
+          `).join('')
+        : emptyCard('No requests or appointments recorded yet.');
+
+      if (document.getElementById('donorForm')) {
+        document.getElementById('donorForm').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const body = {
+            donor_name: form.donor_name.value,
+            do_phno: form.do_phno.value || null,
+            do_dob: form.do_dob.value || null,
+            gender: form.gender.value || null,
+            do_add: form.do_add.value || null,
+            weight: form.weight.value ? Number(form.weight.value) : null
+          };
+          const response = await fetch('/donors/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            alert(result.error || 'Could not create donor record');
+            return;
+          }
+          sessionStorage.removeItem('postRegisterIntent');
+          loadProfile();
+        });
+      }
+
+      if (document.getElementById('patientForm')) {
+        document.getElementById('patientForm').addEventListener('submit', async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const body = {
+            pa_name: form.pa_name.value,
+            pa_phno: form.pa_phno.value || null,
+            h_address: form.h_address.value || null,
+            pa_address: form.pa_address.value || null
+          };
+          const response = await fetch('/patients/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            alert(result.error || 'Could not create patient record');
+            return;
+          }
+          sessionStorage.removeItem('postRegisterIntent');
+          loadProfile();
+        });
+      }
+    }
+
+    healthForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      healthToast.textContent = 'Saving...';
+      const response = await fetch('/ext/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          allergies: healthForm.allergies.value,
+          med_history: healthForm.med_history.value
+        })
+      });
+      const result = await response.json();
+      healthToast.textContent = response.ok ? 'Health profile saved.' : (result.error || 'Could not save health profile.');
+      if (response.ok) loadProfile();
+    });
+
+    accountForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      accountToast.textContent = 'Saving account settings...';
+      const response = await fetch('/profile/details', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: accountForm.name.value,
+          phone: accountForm.phone.value || null,
+          age: accountForm.age.value ? Number(accountForm.age.value) : null,
+          gender: accountForm.gender.value || null,
+          blood_group: accountForm.blood_group.value || null,
+          photo_url: accountForm.photo_url.value || null,
+          address: accountForm.address.value || null,
+          latitude: accountForm.latitude.value || null,
+          longitude: accountForm.longitude.value || null,
+          preferred_language: accountForm.preferred_language.value,
+          privacy_level: accountForm.privacy_level.value
+        })
+      });
+      const result = await response.json();
+      accountToast.textContent = response.ok ? 'Account settings saved.' : (result.error || 'Could not save account settings.');
+      if (response.ok) loadProfile();
+    });
+
+    document.getElementById('requestCodeBtn').addEventListener('click', async () => {
+      const response = await fetch('/auth/request-verification', { method: 'POST' });
+      const result = await response.json();
+      verifyToast.textContent = response.ok
+        ? `Verification code generated. Demo code: ${result.verificationCode}`
+        : (result.error || 'Could not generate verification code.');
+      if (response.ok) {
+        verifyForm.verification_code.value = result.verificationCode;
+        sessionStorage.setItem('verificationCode', result.verificationCode);
+      }
+    });
+
+    verifyForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const response = await fetch('/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: verifyForm.verification_code.value })
+      });
+      const result = await response.json();
+      verifyToast.textContent = response.ok ? 'Email verified successfully.' : (result.error || 'Verification failed.');
+      if (response.ok) {
+        sessionStorage.removeItem('verificationCode');
+        loadProfile();
+      }
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadProfile);
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/auth/logout', { method: 'POST' });
+      location.href = '/';
+    });
+
+    loadProfile().catch(() => {
+      location.href = '/login.html';
+    });
+  </script>
+</body>
+</html>

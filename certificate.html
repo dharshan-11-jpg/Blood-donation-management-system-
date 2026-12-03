@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Donor Certificate - BloodFlow</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, rgba(212,175,55,0.18), transparent 20%), #0f172a;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      font-family: "Manrope", sans-serif;
+    }
+    .shell {
+      width: min(100%, 980px);
+      position: relative;
+    }
+    .toolbar {
+      display: flex;
+      justify-content: end;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .toolbar button, .toolbar a {
+      border: none;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      font-weight: 700;
+      cursor: pointer;
+      background: linear-gradient(135deg, #d4af37, #b8860b);
+      color: white;
+    }
+    .toolbar a.secondary, .toolbar button.secondary {
+      background: rgba(255,255,255,0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .cert-container {
+      background: #fff;
+      color: #111827;
+      border: 14px solid #d4af37;
+      outline: 5px solid #111827;
+      padding: 32px;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.45);
+    }
+    .cert-inner {
+      border: 2px solid #d4af37;
+      padding: 48px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(250,245,230,0.92), rgba(255,255,255,1));
+    }
+    .cert-title {
+      font-family: "Cinzel", serif;
+      font-size: clamp(2.2rem, 4vw, 4rem);
+      color: #b8860b;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+    .cert-subtitle {
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      font-size: 1rem;
+      color: #6b7280;
+      margin-bottom: 34px;
+    }
+    .cert-body {
+      font-size: 1.2rem;
+      line-height: 1.8;
+      color: #374151;
+    }
+    .donor-name {
+      font-family: "Cinzel", serif;
+      font-size: clamp(2rem, 4vw, 3.6rem);
+      color: #b8860b;
+      border-bottom: 2px solid #d4af37;
+      display: inline-block;
+      margin: 22px 0;
+      padding: 0 34px 10px;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 34px;
+    }
+    .summary-card {
+      padding: 18px;
+      border-radius: 18px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+    }
+    .summary-card strong {
+      display: block;
+      font-size: 1.5rem;
+      color: #111827;
+      margin-bottom: 6px;
+    }
+    .summary-card span {
+      color: #6b7280;
+      line-height: 1.5;
+      font-size: 0.92rem;
+    }
+    .rank {
+      margin-top: 26px;
+      font-size: 1.24rem;
+      font-weight: 700;
+      color: #111827;
+    }
+    .signatures {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-top: 70px;
+    }
+    .sig-block {
+      flex: 1;
+      border-top: 1px solid #374151;
+      padding-top: 12px;
+      font-weight: 600;
+      color: #6b7280;
+      text-align: center;
+    }
+    .status-note {
+      margin-top: 18px;
+      color: #dc2626;
+      font-weight: 600;
+    }
+    @media (max-width: 900px) {
+      .summary-grid, .signatures { grid-template-columns: 1fr; display: grid; }
+      .cert-inner { padding: 28px; }
+    }
+    @media print {
+      body { background: white; padding: 0; }
+      .toolbar { display: none !important; }
+      .shell { width: 100%; }
+      .cert-container { box-shadow: none; outline-width: 3px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="toolbar">
+      <a href="/feature-viewer.html?view=lab_report" class="secondary">Health report</a>
+      <a href="/feature-viewer.html?view=receipts" class="secondary">Approval receipts</a>
+      <a href="/user-dashboard.html" class="secondary">Back to user dashboard</a>
+      <button type="button" id="downloadBtn">Download certificate</button>
+      <button type="button" onclick="window.print()">Print certificate</button>
+    </div>
+
+    <div class="cert-container" id="certificateRoot">
+      <div class="cert-inner">
+        <h1 class="cert-title">Certificate of Heroism</h1>
+        <div class="cert-subtitle">Official BloodFlow Recognition</div>
+        <div class="cert-body">This certificate is proudly presented to</div>
+        <div class="donor-name" id="c_name">Loading donor...</div>
+        <div class="cert-body" id="c_body">
+          In recognition of a life-saving contribution to the BloodFlow donor network and the patients supported through it.
+        </div>
+
+        <div class="rank" id="c_rank">Rank Achieved: Verifying...</div>
+
+        <div class="summary-grid">
+          <div class="summary-card">
+            <strong id="c_donations">0</strong>
+            <span>Total donations logged</span>
+          </div>
+          <div class="summary-card">
+            <strong id="c_status">Pending</strong>
+            <span>Eligibility status</span>
+          </div>
+          <div class="summary-card">
+            <strong id="c_next">Setup</strong>
+            <span>Next donor milestone</span>
+          </div>
+        </div>
+
+        <div class="signatures">
+          <div class="sig-block">Medical Director</div>
+          <div class="sig-block" id="c_date">Date Issued: --/--/----</div>
+        </div>
+
+        <div class="status-note" id="c_note"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function getRank(donationCount) {
+      if (donationCount >= 20) return 'Diamond Hero';
+      if (donationCount >= 10) return 'Platinum Guardian';
+      if (donationCount >= 5) return 'Gold Savior';
+      if (donationCount >= 1) return 'Silver Supporter';
+      return 'Starter';
+    }
+
+    function getNextMilestone(donationCount) {
+      if (donationCount >= 20) return 'Top rank achieved';
+      if (donationCount >= 10) return '10 more for Diamond Hero';
+      if (donationCount >= 5) return '5 more for Platinum Guardian';
+      if (donationCount >= 1) return '4 more for Gold Savior';
+      return 'First donation unlocks official status';
+    }
+
+    function downloadCertificateFile(name) {
+      const html = document.getElementById('certificateRoot').outerHTML;
+      const blob = new Blob([`<!doctype html><html><head><meta charset="utf-8"><title>BloodFlow Certificate</title></head><body>${html}</body></html>`], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${name || 'donor'}-bloodflow-certificate.html`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function init() {
+      try {
+        const res = await fetch('/auth/me');
+        const data = await res.json();
+
+        if (!data.user) {
+          document.getElementById('c_name').textContent = 'UNREGISTERED USER';
+          document.getElementById('c_note').textContent = 'Login is required to generate a personalized certificate.';
+          return;
+        }
+
+        const name = data.user.name || data.user.username;
+        const donationCount = data.donations ? data.donations.length : 0;
+        const rank = getRank(donationCount);
+        let eligibilityText = 'Pending donor setup';
+
+        document.getElementById('c_name').textContent = name;
+        document.getElementById('c_rank').textContent = `Official system rank: ${rank.toUpperCase()}`;
+        document.getElementById('c_donations').textContent = donationCount;
+        document.getElementById('c_next').textContent = getNextMilestone(donationCount);
+        document.getElementById('c_date').textContent = `Date Issued: ${new Date().toLocaleDateString()}`;
+
+        if (data.user.donor_id) {
+          const eligibilityResponse = await fetch(`/donors/${data.user.donor_id}/eligibility`);
+          if (eligibilityResponse.ok) {
+            const eligibility = await eligibilityResponse.json();
+            eligibilityText = eligibility.eligible ? 'Eligible' : 'Review needed';
+          }
+        }
+        document.getElementById('c_status').textContent = eligibilityText;
+
+        if (donationCount === 0) {
+          document.getElementById('c_note').textContent = 'Complete at least one donation to earn a stronger donor certificate and milestone status.';
+        } else {
+          document.getElementById('c_note').textContent = 'This certificate can be printed or downloaded and paired with your health lab report for project submission.';
+        }
+
+        document.getElementById('downloadBtn').addEventListener('click', () => downloadCertificateFile(name.replace(/\s+/g, '-').toLowerCase()));
+      } catch (error) {
+        document.getElementById('c_note').textContent = 'Could not load certificate details.';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
